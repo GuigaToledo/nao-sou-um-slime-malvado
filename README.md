@@ -639,3 +639,8 @@ O jogo salva a cada 5 minutos, ao fechar ou trocar de aba, e em **Salvar agora**
 - **Trilhas de habilidade com 25 níveis cada** (Ataque, Defesa, Invocação e Cura): como o slime vai até o nível 100, agora você ganha **1 ponto já no nível 1 e mais 1 por nível — 100 pontos**, o suficiente para completar as 4 trilhas (25/25 em cada).
 - As listas de efeitos foram reorganizadas para caber todos os efeitos principais em 25 níveis. A Cura continua com **regeneração no 1º nível** e **cura compartilhada com as invocações no 2º**.
 - Saves antigos: níveis acima de 25 numa trilha viram pontos de volta, e os pontos livres são recalculados (nível − pontos usados).
+
+## v3.19.1 (servidor próprio no Cloudflare)
+
+- **O online agora usa um servidor de conexão próprio no Cloudflare** (`slime-sinal.arson-rpg.workers.dev`), o mesmo esquema do jogo Arson, em vez do servidor público e gratuito do PeerJS. Ele só apresenta os jogadores uns aos outros; os dados do jogo continuam indo direto entre eles. O código está em `server/cloudflare/` (publicar: `npx wrangler deploy` dentro dessa pasta).
+- Se algum dia precisar do servidor público de volta, abra o jogo com `?sinal=publico` no endereço (todos os jogadores da sala precisam usar o mesmo).

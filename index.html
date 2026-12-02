@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.19.0";
+const VERSION="v3.19.1";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -2251,7 +2251,10 @@ const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%6
 /* sala: a do link (#nome) ou "principal"; se lotar (10), o próximo abre "principal2", depois "principal3"... */
 const ROOM0=((location.hash||"").slice(1).toLowerCase().replace(/[^a-z0-9]/g,"")||"principal").slice(0,18);
 let ROOM=ROOM0,roomN=1;
-const hostId=()=>"naosouumslimemalvado-q7k2-"+ROOM,PEER_OPTS={debug:0};
+/* v3.19.1: servidor de sinalização próprio no Cloudflare (o mesmo esquema do Arson); só apresenta os jogadores, os dados do jogo vão direto entre eles.
+   ?sinal=publico volta para o servidor público do PeerJS */
+const SINAL_PUB=(()=>{try{return new URLSearchParams(location.search).get("sinal")==="publico"}catch(e){return false}})();
+const hostId=()=>"naosouumslimemalvado-q7k2-"+ROOM,PEER_OPTS=SINAL_PUB?{debug:0}:{debug:0,host:"slime-sinal.arson-rpg.workers.dev",port:443,secure:true,path:"/",key:"peerjs"};
 function nextRoom(){if(roomN>=30){netFail("Todas as salas estão cheias. Tente mais tarde.");return}roomN++;ROOM=ROOM0+roomN;if(!NET.bg)state="connecting";netMsg="Sala cheia: indo para a sala “"+ROOM+"”…";setTimeout(()=>goOnline(true),300)}
 /* servidor dedicado (ex.: Oracle Cloud). Vazio = sem servidor: usa a conexão direta entre navegadores (PeerJS).
    Também dá para testar com ?servidor=wss://endereco na barra de endereço. */
