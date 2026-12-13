@@ -10,6 +10,10 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.21.0
+
+- Passinho do **six seven** na festa do DJ: a cada 8 batidas, os slimes criam mãozinhas e fazem o passinho por 4 batidas.
+
 ## Novidades da v3.20.0
 
 - Aplicativo para Windows com atualização automática.

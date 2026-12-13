@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.20.0";
+const VERSION="v3.21.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -2743,11 +2743,27 @@ function drawMon(m){const s=SPR[m.t],t=MT[m.t],fy=m.y+12,lift=t.fl?8+Math.sin(ti
 const MNAMES=[];
 function drawMonNames(){X.font="13px "+FT;X.textAlign="center";X.lineWidth=3;X.strokeStyle="#07050d";
  for(const[s,x,y,c]of MNAMES){X.strokeText(s,x+ox,y+oy);X.fillStyle=c;X.fillText(s,x+ox,y+oy)}X.textAlign="left";MNAMES.length=0}
+/* ===== six seven: na festa, a cada 8 batidas os slimes fazem o passinho por 4 batidas, todos juntos ===== */
+/* batida que está tocando agora, pelo relógio da música da festa (sem áudio, pelo relógio do jogo) */
+function beatNow(){if(AC&&AC.state==="running"&&musTheme==="party"){const st=60/MUS.party.bpm/4;return Math.max(0,(musStep-(musNext-AC.currentTime+(AC.outputLatency||0))/st)/4)}return time*MUS.party.bpm/60}
+/* k: entrada e saída suaves (0 a 1); s: balança das mãos (1 = esquerda em cima, -1 = direita em cima) */
+function sixSeven(){const b=beatNow(),l=b%12-8;return l<0?null:{k:Math.min(1,l*2,(4-l)*2),s:Math.cos(Math.PI*b)}}
+/* inclina o corpo para o lado da mão que está embaixo, com os pés parados */
+function lean(x,y,m,fn){if(!m)return fn();const px=Math.round(x+ox),py=Math.round(y+oy);X.save();X.translate(px,py);X.transform(1,0,-.16*m.s*m.k,1,0,0);X.translate(-px,-py);fn();X.restore()}
+/* mãozinha da cor do corpo, palma para cima, com o dedão para fora */
+const HANDS=[];
+function handSpr(c){return HANDS[c]||(HANDS[c]=mkS(14,10,g=>{const col=PCOL[c];g.fillStyle=col;g.beginPath();g.ellipse(2.6,3.6,1.8,3,-.55,0,6.283);g.fill();
+ g.beginPath();g.moveTo(2,5);g.bezierCurveTo(2.4,11,12.6,11,13,5);g.closePath();g.fill();g.fillStyle=lit(col,-.3);g.fillRect(5,8,6,1.2);
+ g.fillStyle=lit(col,.4);g.beginPath();g.ellipse(7.6,5,5.3,1.8,0,0,6.283);g.fill();g.fillStyle=lit(col,-.3);g.fillRect(9.4,4.2,3,.7);g.fillRect(9.8,5.8,2.6,.7)}))}
+function hands(c,x,y,sc,m,num,al=1){if(!m)return;const g=sc*(.4+.6*m.k);
+ for(const side of[-1,1]){const up=-side*m.s,hx=x+side*23*sc,hy=y-4*sc-(up+1)*6*sc;spr(handSpr(c),hx,hy,side>0,g,g,0,m.k*al);
+  if(num&&up>.2){X.globalAlpha=m.k*al*Math.min(1,(up-.2)*2);txt(side<0?"6":"7",hx+ox,hy+oy-13*sc,"#ffe14a",22,"center");X.globalAlpha=1}}}
 /* o herói é sempre slime; visuais com asas fazem ele flutuar; com festa na vila, ele dança */
 function drawHero(o){if(o.dead)return;const s=SLC[o.c],cs=COS[o.skin],fy=o.y+12,lift=cs&&cs.fl?7+Math.sin(time*6+o.c)*2:0;let sx=1,sy=1,bob=0,fl=o.fl;
  const dance=party&&Math.hypot(o.x-cpX,o.y-cpY)<16*T&&!o.mv;
  if(dance){const ph=time*9+o.c*1.3,h=Math.abs(Math.sin(ph));bob=-h*9;const q=h<.25?(.25-h)*.8:-h*.08;sx=1+q;sy=1-q;fl=Math.sin(ph*.5)>0}
  else{const ph=time*(o.mv?10:3.4)+o.c,h=Math.abs(Math.sin(ph));if(o.mv&&!lift){bob=-h*6;const q=h<.3?(.3-h)*.55:-h*.07;sx=1+q;sy=1-q}else{const q=Math.sin(ph)*.05;sx=1+q;sy=1-q}}
+ const m=dance?sixSeven():null;if(m){bob*=1-m.k;sx+=(1+.07*m.k*Math.abs(m.s)-sx)*m.k;sy+=(1-.07*m.k*Math.abs(m.s)-sy)*m.k;if(m.k>.5)fl=false}
  if(o.eat>0){sx+=o.eat*.9;sy+=o.eat*.5}
  /* golpe: o slime dá um bote na direção do ataque */
  let bx=0;if(o.af>0){const k=Math.sin((1-o.af/.15)*Math.PI);bx=(o.fx||0)*k*9;bob+=(o.fy||0)*k*5-k*2;sx+=k*.16;sy-=k*.1}
@@ -2757,7 +2773,7 @@ function drawHero(o){if(o.dead)return;const s=SLC[o.c],cs=COS[o.skin],fy=o.y+12,
  const fw=o.hit>0?.7:o.inv>0&&Math.sin(time*20)>0?.5:0;
  /* Asas de Anjo: aura dourada brilhando em volta; Cartola invisível: quase transparente */
  if(cs&&cs.aura){X.save();X.globalAlpha=.3+.15*Math.sin(time*4);X.strokeStyle="#fff4b0";X.lineWidth=2;X.beginPath();X.ellipse(Math.round(o.x+ox),Math.round(fy-14+oy),26+Math.sin(time*3)*3,30,0,0,6.283);X.stroke();X.restore();GL.push([o.x,fy-14,48,"255,240,170",.4]);if(R()<.25)burst(o.x+(R()-.5)*40,fy-10,"#fff4b0",2,.8,0,-40)}
- slimeDraw(o.c,o.skin,o.x+bx,fy-lift+bob,fl,sx,sy,fw,o.ivs?.3:1,dance?0:o.vw||0);
+ lean(o.x+bx,fy-lift+bob,m,()=>slimeDraw(o.c,o.skin,o.x+bx,fy-lift+bob,fl,sx,sy,fw,o.ivs?.3:1,dance?0:o.vw||0));hands(o.c,o.x+bx,fy-lift+bob,1,m,1,o.ivs?.3:1);
  buffFx(o,o.x,fy-lift,30,30,o.hs,o.shd,o.rt);
  txt(o.tag,o.x+ox,fy+oy+17,"#ffffff",15,"center");
  hpBar(o.x,fy+22,30,o.h/o.mh,"#5ae05a")}
@@ -2769,7 +2785,7 @@ function drawVillager2(v){const pt=party?Math.abs(Math.sin(v.ph)):0,walk=v.wx||v
  if(v.t){const sp=SPR[v.t],b=MT[v.t],sc=b.drg||b.boss?.5:.85,lift=b.fl?6+Math.sin(time*5+v.ph)*2:0;shadow(v.x,v.y+12,Math.max(8,sw(sp)*.25*sc));
   spr(frameOf(sp,party||v.wx||v.wy||b.fl?1+Math.floor(time*(party?14:8)+v.ph)%6:0),v.x,v.y+12-lift-pt*8-walk,party?Math.sin(v.ph*.5)>0:v.fl,sc*(1+(pt<.2?(.2-pt)*.6:0)),sc*(1-(pt<.2?(.2-pt)*.6:0)));if(!party&&Math.sin(time*2+v.ph)>.97)txt("♥",v.x+ox,v.y+oy-sh(sp)*sc-4,"#ff7ab8",14,"center");return}
  if(v.atkT>0){const k=Math.sin((1-v.atkT/.25)*Math.PI)*8;v.x+=v.fl?-k:k;shadow(v.x,v.y+12,10);const vw=v.wx||v.wy?viewOf(v.wx,v.wy):1;slimeDraw(v.col,v.cs,v.x,v.y+12,v.fl,.9*(1+k*.015),.9*(1-k*.01),0,1,vw);v.x-=v.fl?-k:k;return}
- shadow(v.x,v.y+12,10);const q=party?(pt<.25?(.25-pt)*.7:-pt*.06):Math.sin(time*3+v.ph)*.04,sq=v.ham===2?Math.max(0,Math.sin((v.hamT||0)/.5*6.283))*.06:0;slimeDraw(v.col,v.cs,v.x,v.y+12-pt*9-walk,party?Math.sin(v.ph*.5)>0:v.fl,.9*(1+q+sq),.9*(1-q-sq),0,1,party||!(v.wx||v.wy)?0:viewOf(v.wx,v.wy));if(v.ham)hammer(v)}
+ shadow(v.x,v.y+12,10);const q=party?(pt<.25?(.25-pt)*.7:-pt*.06):Math.sin(time*3+v.ph)*.04,sq=v.ham===2?Math.max(0,Math.sin((v.hamT||0)/.5*6.283))*.06:0;const m=party&&!v.ham?sixSeven():null,e=m?1-m.k:1,d=m?.07*m.k*Math.abs(m.s):0,y=v.y+12-pt*9*e-walk;lean(v.x,y,m,()=>slimeDraw(v.col,v.cs,v.x,y,m&&m.k>.5?false:party?Math.sin(v.ph*.5)>0:v.fl,.9*(1+q*e+sq+d),.9*(1-q*e-sq-d),0,1,party||!(v.wx||v.wy)?0:viewOf(v.wx,v.wy)));hands(v.col,v.x,y,.9,m);if(v.ham)hammer(v)}
 /* martelo: carregado no ombro andando; trabalhando, sobe devagar e desce com força a cada batida */
 function hammer(v){const dir=v.fl?-1:1;let a=-.5;if(v.ham===2){const k=((v.hamT||0)/.5)%1;a=k<.75?-.4-k/.75*1.5:-1.9+(k-.75)/.25*2.3}
  X.save();X.translate(Math.round(v.x+dir*11+ox),Math.round(v.y+4+oy));X.scale(dir,1);X.rotate(a+1.57);
@@ -2783,8 +2799,9 @@ function drawElder(){const pt=party?Math.abs(Math.sin(time*8)):0,ex=elder.x,ey=e
  X.globalAlpha=.35+.15*Math.sin(time*6);X.fillStyle="#ffe680";X.beginPath();X.ellipse(ex+ox,ey+oy,30,9,0,0,6.283);X.fill();X.restore();
  if(R()<.4)burst(ex+(R()-.5)*36,ey-R()*10,pk(["#ffe14a","#fff4b0","#ffffff"]),2,.7,(R()-.5)*10,-60-R()*50);
  GL.push([ex,ey-18,46,"255,215,90",.35+.1*Math.sin(time*6)]);LT.push([ex,ey-18,170,.75]);
- shadow(ex,ey,14);slimeDraw(3,COS.findIndex(c=>c.n==="Bigode"),ex,ey-pt*7,0,1.35,1.35,0,1);
- X.save();X.globalCompositeOperation="lighter";X.globalAlpha=.25+.12*Math.sin(time*5);slimeDraw(3,-1,ex,ey-pt*7,0,1.4,1.4,0,1);X.restore();
+ const m=party?sixSeven():null,y=ey-pt*7*(m?1-m.k:1);
+ shadow(ex,ey,14);lean(ex,y,m,()=>slimeDraw(3,COS.findIndex(c=>c.n==="Bigode"),ex,y,0,1.35,1.35,0,1));
+ X.save();X.globalCompositeOperation="lighter";X.globalAlpha=.25+.12*Math.sin(time*5);lean(ex,y,m,()=>slimeDraw(3,-1,ex,y,0,1.4,1.4,0,1));X.restore();hands(3,ex,y,1.35,m);
  txt("Ancião",elder.x+ox,elder.y+oy+28,"#ffffff",14,"center");const p0=PL[0];if(G.ch>=2&&p0&&p0.vn&&p0.qi<NQ&&p0.qa!==1&&Math.sin(time*5)>-.4)txt(p0.qa===2?"?":"!",elder.x+ox,elder.y+oy-42,p0.qa===2?"#7aff7a":"#ffe14a",26,"center")}
 function magicCircle(x,y,c,k){X.save();X.translate(Math.round(x+ox),Math.round(y+oy));X.scale(1,.42);X.rotate(time*3);X.globalAlpha=.75*clamp(k,0,1);X.strokeStyle=c;X.lineWidth=2;
  X.beginPath();X.arc(0,0,30,0,6.283);X.stroke();X.beginPath();X.arc(0,0,22,0,6.283);X.stroke();for(let i=0;i<6;i++){const a=i/6*6.283;X.fillStyle="#ffffff";X.fillRect(Math.cos(a)*26-2,Math.sin(a)*26-2,4,4)}
