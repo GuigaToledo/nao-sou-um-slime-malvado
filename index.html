@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.19.1";
+const VERSION="v3.20.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1342,7 +1342,7 @@ const S=(p,k)=>p.sk?p.sk[SKI[k]]|0:0;
 const mhp=p=>Math.round((30+p.lv*8)*(1+.03*S(p,"def1")+.06*S(p,"def4")+.015*S(p,"def9")));
 const needLv=l=>l>=MAXLV?Infinity:20*xpOfLv(l),need=p=>needLv(p.lv);
 /* nome do botão conforme o aparelho: teclado, controle ou celular */
-const KN={act:["Espaço","A","AGIR"],dash:["Shift","B","DASH"],heal:["H","Y","CURA"],skill:["R","X","—"],tree:["K","Select","ÁRVORE"],form:["Q/E","LB/LT","as setas da roda"],sum1:["C","RT","as setas"],sum2:["Z","RB","as setas"]};
+const KN={act:["Espaço","A","AGIR"],dash:["Ctrl","B","DASH"],heal:["H","Y","CURA"],skill:["R","X","—"],tree:["K","Select","ÁRVORE"],form:["Q/E","LB/LT","as setas da roda"],sum1:["C","RT","as setas"],sum2:["Z","RB","as setas"]};
 const kn=(p,a)=>KN[a][MODE==="cel"&&p.src.kb?2:p.src.pad>=0?1:0];
 /* poderes do visual vestido (sem visual: slime puro, com magias sorteadas) */
 const SLIME0={fs:1,fd:1,k:null,sk:"Magias aleatórias"};
@@ -1801,17 +1801,21 @@ function updVillage(dt){cityTick(dt);if(G.ch!==2||G.wave>=5)return;
 }
 /* ===== Controles: teclado, mouse e controle Xbox ===== */
 const K={},KP={};
-addEventListener("keydown",e=>{ensureAudio();if(!K[e.code])KP[e.code]=1;K[e.code]=1;
+addEventListener("keydown",e=>{ensureAudio();if(e.key!=="Escape")autoFull();if(!K[e.code])KP[e.code]=1;K[e.code]=1;
  if(state==="title"&&e.key!=="Delete"&&!["Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Escape","Tab","ShiftLeft","ShiftRight"].includes(e.key)&&!e.ctrlKey&&!e.metaKey){if(e.key==="Backspace")crName=crName.slice(0,-1);else if(e.key.length===1&&crName.length<12&&/[\p{L}\p{N} '-]/u.test(e.key))crName=cleanName(crName+e.key);e.preventDefault();return}
  if(e.target&&e.target.id==="nmIn")return;
  if(state==="naming"){if(e.key==="Backspace")nameBuf=nameBuf.slice(0,-1);else if(e.key.length===1&&nameBuf.length<16&&/[\p{L}\p{N} '-]/u.test(e.key))nameBuf+=e.key;e.preventDefault();return}
- if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","Backspace"].includes(e.code))e.preventDefault()});
+ if(e.ctrlKey&&inGame()||["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","Backspace"].includes(e.code))e.preventDefault()});
+/* Ctrl corre, e Ctrl+W fecha a aba: em tela cheia o teclado fica preso no jogo; fora dela o navegador pede confirmação antes de sair */
+const inGame=()=>!["title","controls","naming"].includes(state);
+addEventListener("beforeunload",e=>{if(inGame()){e.preventDefault();e.returnValue=""}});
+addEventListener("fullscreenchange",()=>{const kb=navigator.keyboard;if(!kb||!kb.lock)return;if(document.fullscreenElement)kb.lock(["KeyW","KeyN","KeyT"]).catch(()=>{});else kb.unlock()});
 addEventListener("keyup",e=>{K[e.code]=0});
 addEventListener("blur",()=>{for(const k in K)K[k]=0});
 let HIT=[],MX=-1,MY=-1;
 const cpos=e=>{const r=C.getBoundingClientRect();return[(e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height]};
 C.addEventListener("pointermove",e=>{[MX,MY]=cpos(e);let over=0;for(const h of HIT)if(MX>=h.x&&MX<=h.x+h.w&&MY>=h.y&&MY<=h.y+h.h){over=1;if(h.hov)h.hov()}C.style.cursor=over?"pointer":"default"});
-C.addEventListener("pointerdown",e=>{ensureAudio();phoneFull();try{C.focus()}catch(x){}const[x,y]=cpos(e);for(const h of [...HIT].reverse())if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){sfx("ok");h.fn();break}});
+C.addEventListener("pointerdown",e=>{ensureAudio();phoneFull();autoFull();try{C.focus()}catch(x){}const[x,y]=cpos(e);for(const h of [...HIT].reverse())if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){sfx("ok");h.fn();break}});
 const padPrev=[[],[],[],[]],stickPrev=["","","",""];let padNow=[null,null,null,null];
 /* contra drift: guarda onde cada analógico descansa, desconta esse desvio e aplica zona morta de 30% */
 const padRest=[null,null,null,null],DZ=.3;
@@ -1826,7 +1830,7 @@ function pollPads(){let gp=[];try{gp=navigator.getGamepads?[...navigator.getGame
 const TOUCH={mx:0,my:0,act:0,atk:0,dash:0,run:0,heal:0,tree:0,pause:0};
 function inputFor(p){const o={mx:0,my:0,atk:0,act:0,fp:0,fn:0,sp:0,sn:0,tree:0,pause:0,skill:0,dash:0,run:0,runToggle:0,heal:0};
  if(p.src.kb){o.mx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);o.my=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);o.atk=!!K.Space;o.act=KP.Space||KP.KeyF;
-  o.skill=KP.KeyR;o.dash=KP.ShiftLeft||KP.ShiftRight;o.run=!!(K.ShiftLeft||K.ShiftRight);o.heal=KP.KeyH;o.fp=KP.KeyQ;o.fn=KP.KeyE;o.sp=KP.KeyC;o.sn=KP.KeyZ;o.tree=KP.KeyK||KP.Tab;o.pause=KP.Escape||KP.KeyP;
+  o.skill=KP.KeyR;o.dash=KP.ControlLeft||KP.ControlRight;o.run=!!(K.ControlLeft||K.ControlRight);o.heal=KP.KeyH;o.fp=KP.KeyQ;o.fn=KP.KeyE;o.sp=KP.KeyC;o.sn=KP.KeyZ;o.tree=KP.KeyK||KP.Tab;o.pause=KP.Escape||KP.KeyP;
   if(MODE==="cel"){o.mx+=TOUCH.mx;o.my+=TOUCH.my;o.atk=o.atk||TOUCH.atk;o.act=o.act||TOUCH.act;o.dash=o.dash||TOUCH.dash;o.run=o.run||TOUCH.run;o.heal=o.heal||TOUCH.heal;o.tree=o.tree||TOUCH.tree;o.pause=o.pause||TOUCH.pause}}
  const g=p.src.pad>=0&&padNow[p.src.pad];
  if(g){let ax=g.ax,ay=g.ay;if(g.b[14])ax=-1;if(g.b[15])ax=1;if(g.b[12])ay=-1;if(g.b[13])ay=1;o.mx+=ax;o.my+=ay;
@@ -2112,8 +2116,8 @@ function baseHeal(v){let any=0;const near=o=>Math.hypot(o.x-cpX,o.y-cpY)<WALL_RX
  for(const p of PL)for(const s of[p.su,p.su2])if(s&&s.dead<=0&&s.hp<s.mhp&&near(s)){s.hp=Math.min(s.mhp,s.hp+s.mhp*.2);any=1;num(s.x,s.y-30,"+"+Math.round(s.mhp*.2),"#7aff7a")}
  if(any){rings.push({x:v.x,y:v.y,r0:6,r1:110,t:.5,m:.5,c:"#fff4b0"});flashes.push({x:v.x,y:v.y,r:160,c:"255,245,200",t:.3,m:.3});sfx("heal");for(const q of villagers)if(!q.ko&&Math.hypot(q.x-v.x,q.y-v.y)<900)burst(q.x,q.y-10,"#fff4b0",4,.6,0,-40)}return any}
 function baseHealTick(dt){if(NET.mode==="client")return;for(const v of villagers){if(v.ko||!v.g||v.cs<0||!COS[v.cs]||COS[v.cs].k!=="holy")continue;v.hcd=(v.hcd||0)-dt;if(v.hcd<=0){v.hcd=baseHeal(v)?6:1}}}
-/* botão de teleporte: só durante a invasão, leva você (e suas invocações) até o cristal */
-function teleCrystal(p){if(!G.inv||!p||p.dead>0)return;for(let i=0;i<20;i++)burst(p.x,p.y-8,pk(["#7ad8ff","#ffffff"]),4,.5,(R()-.5)*160,(R()-.5)*160);p.x=cpX+(R()-.5)*30;p.y=cpY+50;for(const s of[p.su,p.su2])if(s&&s.dead<=0){s.x=p.x+20;s.y=p.y}
+/* botão de teleporte: a qualquer hora, leva você (e suas invocações) até o cristal */
+function teleCrystal(p){if(!p||p.dead>0)return;for(let i=0;i<20;i++)burst(p.x,p.y-8,pk(["#7ad8ff","#ffffff"]),4,.5,(R()-.5)*160,(R()-.5)*160);p.x=cpX+(R()-.5)*30;p.y=cpY+50;for(const s of[p.su,p.su2])if(s&&s.dead<=0){s.x=p.x+20;s.y=p.y}
  rings.push({x:p.x,y:p.y,r0:6,r1:60,t:.4,m:.4,c:"#7ad8ff"});sfx("summon");shake=4;updCam()}
 /* anda até (gx,gy) usando a rota da muralha */
 /* se ficar preso (árvore, pedra) por 1,5s, contorna passando por cima do obstáculo por um instante */
@@ -2880,8 +2884,8 @@ function wheels(p,cx,cy,sc){curSkin=p.skin;const pad=p.src.pad>=0,cl=cosList(p),
   if(s.dead>0)txt("volta em "+Math.ceil(s.dead)+"s",x,y+6*sc,"#ff9a9a",T13,"center");else{bar(x-26*sc,y,52*sc,3,s.hp/s.mhp,"#b48aff","#e0d0ff");const t=s.t,lv=p.slv[t];if(sc>.7)bar(x-26*sc,y+5,52*sc,2,lv>=p.lv?1:p.sxp[t]/needLv(lv),"#e8c25a","#fff4b0")}},
   t=>t<0?"":p.slv[t],cel?d=>cycleSum(p,slot,d):null)};
  sw2("sum","su","INVOCAÇÃO 1",pad?"RT":"C",p.ws,1);sw2("sum2","su2","INVOCAÇÃO 2",pad?"RB":"Z",p.ws2,2)}
-/* botão de teleporte para o cristal: aparece embaixo do painel de vida só durante a invasão (tecla T) */
-function teleBtn(p,x,y){if(!(G.ch>=2&&G.inv))return;const w=212,h=MODE==="cel"?34:26,pulse=.6+.4*Math.sin(time*6);rr(x,y,w,h,6);X.fillStyle="rgba(20,40,70,.9)";X.fill();X.strokeStyle="rgba(122,216,255,"+pulse+")";X.lineWidth=2;X.stroke();
+/* botão de teleporte para o cristal: aparece embaixo do painel de vida sempre (tecla T) */
+function teleBtn(p,x,y){const w=212,h=MODE==="cel"?34:26,pulse=.6+.4*Math.sin(time*6);rr(x,y,w,h,6);X.fillStyle="rgba(20,40,70,.9)";X.fill();X.strokeStyle="rgba(122,216,255,"+pulse+")";X.lineWidth=2;X.stroke();
  txt("⚡ Teleportar ao cristal"+(MODE==="cel"?"":" [T]"),x+w/2,y+h/2+6,"#bff0ff",MODE==="cel"?18:16,"center");HIT.push({x,y,w,h,fn:()=>teleCrystal(p)})}
 function panel(p,x,y){curSkin=p.skin;frame(x,y,212,60);rr(x+6,y+6,48,48,5);X.fillStyle="rgba(16,12,10,.85)";X.fill();icon(0,x+30,y+30,40,1,p.col);
  rr(x+38,y+40,20,16,3);X.fillStyle="#ffe14a";X.fill();X.font="16px "+FT;X.fillStyle="#2a1e10";X.textAlign="center";X.fillText(String(p.lv),x+48,y+53);X.textAlign="left";
@@ -3010,7 +3014,18 @@ function loginScreen(){const items=titleItems(),n=items.length+3;tSel=clamp(tSel
  items.forEach((it,i)=>{const s=tSel===i+3,yy=298+i*30;HIT.push({x:320,y:yy-20,w:260,h:26,fn:()=>{tSel=i+3;it.act()},hov:()=>{tSel=i+3}});
   rr(320,yy-20,260,26,5);X.fillStyle=s?"rgba(170,130,60,.45)":"rgba(30,24,18,.75)";X.fill();X.strokeStyle=s?"#ffe14a":"#6a5a40";X.lineWidth=1;X.stroke();txt(it.t,450,yy,s?"#ffffff":"#d8c8a0",20,"center")});
  const tg=(x,label,fn)=>{rr(x,438,280,26,5);X.fillStyle="rgba(30,24,18,.85)";X.fill();X.strokeStyle="#7a6a50";X.lineWidth=1;X.stroke();txt(label,x+140,457,"#e8dcc0",18,"center");HIT.push({x,y:438,w:280,h:26,fn})};
+ appButtons();
  tg(30,"Jogar no: "+(MODE==="cel"?"Celular":"Computador"),toggleMode);tg(330,"Gráficos: "+GFXN[GQ],toggleGfx)}
+/* instalador de Windows (só no navegador) e aviso de versão nova (no navegador e no app) */
+const INSTALADOR="https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe";
+const WEB_WIN=/Windows/.test(navigator.userAgent)&&!/Electron/.test(navigator.userAgent);
+let newVer="";
+async function checkVersion(){if(newVer||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("index.html?u="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const VERSION="(v[0-9.]+)"/);
+ if(m&&m[1]!==VERSION){newVer=m[1];if(state!=="title")say("Saiu a versão "+newVer+" do jogo. Volte à tela inicial para atualizar.")}}catch(e){}}
+setTimeout(checkVersion,5000);setInterval(checkVersion,300000);
+function appButtons(){const bt=(x,label,cor,fn)=>{rr(x,10,230,28,6);X.fillStyle="rgba(20,40,70,.92)";X.fill();X.strokeStyle=cor;X.lineWidth=2;X.stroke();txt(label,x+115,30,"#ffffff",19,"center");HIT.push({x,y:10,w:230,h:28,fn})};
+ if(newVer)bt(30,"⟳ Atualizar para a "+newVer,"#ffe14a",()=>location.reload());
+ if(WEB_WIN&&MODE!=="cel")bt(380,"⬇ Baixar para Windows","#7ad8ff",()=>{location.href=INSTALADOR})}
 const GFXN={auto:"Automático",ultra:"Ultra",alto:"Alto",baixo:"Baixo (PC fraco)"};
 function toggleMode(){MODE=MODE==="cel"?"pc":"cel";LSS("nsm-mode",MODE);if(MODE==="cel"){try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{})}catch(e){}}}
 function toggleGfx(){GQ=GQ==="auto"?"ultra":GQ==="ultra"?"alto":GQ==="alto"?"baixo":"auto";LSS("nsm-gfx",GQ);autoCap=0;setQ(wantQ());fpsLow=0}
@@ -3024,7 +3039,7 @@ function titleMenu(mi){const items=titleItems(),n=items.length+3;
 function onlineScreen(){win(80,200,480,250,"Jogar online · até 10 jogadores");closeBtn(534,203,()=>{state="title";netMsg=""});txt("Sala: “"+ROOM+"” · "+(SERVER_URL?"servidor dedicado":"quem entra primeiro vira o servidor"),VW/2,256,"#d8c8a0",17,"center");
  txt("Para uma sala separada, abra o link com #nomedasala no final.",VW/2,278,"#a89878",16,"center");menuList(onlineItems(),VW/2,330,menuSel,300);if(netMsg)txt(netMsg,VW/2,420,"#ff9ab8",16,"center")}
 function controlsScreen(){win(30,124,580,350,"Controles");const CB=()=>closeBtn(584,127,()=>{state="title"});
- const L=[["Mover","WASD / setas","Analógico / direcional"],["Golpe e magia","automáticos","automáticos"],["Agir: interagir, quebrar parede","Espaço ou F","A"],["Dash · segure para correr","Shift","B"],["Magia de cura","H","Y"],["Trocar visual (e poder)","Q / E","LB / LT"],["Invocação 1 · Invocação 2","C · Z","RT · RB"],["Habilidades e visuais","K ou Tab","Select"],["Menu e salvar","Esc ou P","Start"],["Entrar como jogador 2 a 4","—","Start no controle novo"]];
+ const L=[["Mover","WASD / setas","Analógico / direcional"],["Golpe e magia","automáticos","automáticos"],["Agir: interagir, quebrar parede","Espaço ou F","A"],["Dash · segure para correr","Ctrl","B"],["Magia de cura","H","Y"],["Trocar visual (e poder)","Q / E","LB / LT"],["Invocação 1 · Invocação 2","C · Z","RT · RB"],["Habilidades e visuais","K ou Tab","Select"],["Menu e salvar","Esc ou P","Start"],["Entrar como jogador 2 a 4","—","Start no controle novo"]];
  txt("Ação",50,170,"#d8c8a0",17);txt("Teclado",350,170,"#d8c8a0",17);txt("Controle Xbox",460,170,"#d8c8a0",17);
  L.forEach((r,i)=>{const y=194+i*22;txt(r[0],50,y,"#ffffff",18);txt(r[1],350,y,"#ffe7a0",18);txt(r[2],460,y,"#ffe7a0",18)});
  txt("ENTER / A / clique para voltar",VW/2,464,"#a89878",17,"center");HIT.push({x:0,y:0,w:VW,h:VH,fn:()=>{state="title"}});CB()}
@@ -3122,10 +3137,13 @@ function toggleFull(on){try{if(on===undefined)on=!isFull();if(on){const el=docum
 /* celular: deitado (horizontal) = tela cheia no próximo toque; em pé (vertical) = volta ao normal */
 const isPhone=()=>MODE==="cel"||(window.matchMedia&&matchMedia("(pointer:coarse)").matches);
 const isLand=()=>innerWidth>innerHeight;
+/* no computador: o navegador só libera tela cheia num clique ou tecla, então entra no primeiro (o app já abre em tela cheia) */
+const IN_APP=/Electron/.test(navigator.userAgent);let didFull=false;
+function autoFull(){if(didFull||IN_APP||MODE==="cel")return;didFull=true;if(!isFull())toggleFull(true)}
 function phoneFull(){if(isPhone()&&isLand()&&!isFull())toggleFull(true)}
 addEventListener("resize",()=>{if(isPhone()&&!isLand()&&isFull())toggleFull(false)});
 addEventListener("orientationchange",()=>{if(isPhone()&&!isLand()&&isFull())toggleFull(false)});
-function pauseItems(){return[{t:"Tela cheia: "+(isFull()?"ligada":"desligada"),act:()=>toggleFull()},{t:"Continuar",act:()=>{state="play"}},{t:"Mapa do mundo",act:()=>{state="worldmap"}},{t:"Salvar agora",act:()=>{writeSave();say("Jogo salvo.");state="play"}},{t:"Música: ◄ "+volTxt(AUD.mus)+" ►",act:()=>stepVol("mus",-1,1),adj:d=>stepVol("mus",d)},{t:"Música: "+(AUD.mm?"MUDA (aperte para ligar)":"ligada (aperte para mutar)"),act:()=>toggleMute("mm")},{t:"Efeitos: ◄ "+volTxt(AUD.sfx)+" ►",act:()=>stepVol("sfx",-1,1),adj:d=>stepVol("sfx",d)},{t:"Efeitos: "+(AUD.sm?"MUDOS (aperte para ligar)":"ligados (aperte para mutar)"),act:()=>toggleMute("sm")},{t:"Minimapa: "+(showMM?"ligado":"desligado"),act:()=>{showMM=showMM?0:1}},{t:"Gráficos: "+GFXN[GQ],act:toggleGfx},{t:"Jogar no: "+(MODE==="cel"?"Celular":"Computador"),act:toggleMode},{t:"Sair para o título",act:toTitle}]}
+function pauseItems(){return[{t:IN_APP?"Tela cheia: tecla F11":"Tela cheia: "+(isFull()?"ligada":"desligada"),act:()=>{if(!IN_APP)toggleFull()}},{t:"Continuar",act:()=>{state="play"}},{t:"Mapa do mundo",act:()=>{state="worldmap"}},{t:"Salvar agora",act:()=>{writeSave();say("Jogo salvo.");state="play"}},{t:"Música: ◄ "+volTxt(AUD.mus)+" ►",act:()=>stepVol("mus",-1,1),adj:d=>stepVol("mus",d)},{t:"Música: "+(AUD.mm?"MUDA (aperte para ligar)":"ligada (aperte para mutar)"),act:()=>toggleMute("mm")},{t:"Efeitos: ◄ "+volTxt(AUD.sfx)+" ►",act:()=>stepVol("sfx",-1,1),adj:d=>stepVol("sfx",d)},{t:"Efeitos: "+(AUD.sm?"MUDOS (aperte para ligar)":"ligados (aperte para mutar)"),act:()=>toggleMute("sm")},{t:"Minimapa: "+(showMM?"ligado":"desligado"),act:()=>{showMM=showMM?0:1}},{t:"Gráficos: "+GFXN[GQ],act:toggleGfx},{t:"Jogar no: "+(MODE==="cel"?"Celular":"Computador"),act:toggleMode},{t:"Sair para o título",act:toTitle}]}
 /* (lista de construções movida para junto do nome da cidade) */
 /* o nome da cidade é de cada jogador (fica no personagem) e só ele vê */
 /* nomes aleatórios: começo + fim */

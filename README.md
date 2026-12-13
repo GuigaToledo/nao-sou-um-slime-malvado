@@ -6,6 +6,18 @@ Jogo no navegador: você renasce como um slime e cada monstro derrotado é devor
 
 Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Computador** ou **Jogar no: Celular**. No celular aparecem um joystick e botões na tela.
 
+## Aplicativo para Windows
+
+Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
+
+## Novidades da v3.20.0
+
+- Aplicativo para Windows com atualização automática.
+- O jogo começa em tela cheia no computador: o app já abre assim e, no navegador, entra no primeiro clique ou tecla.
+- No computador, dash e corrida passaram do Shift para o **Ctrl**. No navegador, use a tela cheia para o Ctrl+W não fechar a aba.
+- O botão **Teleportar ao cristal** (tecla T) agora aparece sempre, não só nas invasões.
+- Quando sai uma versão nova, a tela inicial mostra o botão **Atualizar**.
+
 ## Personagens
 
 A tela inicial tem 3 vagas de personagem. Em cada uma você escolhe o nome e a cor do slime. Cada personagem tem o próprio progresso, e o botão **Excluir** apaga um personagem quando você quiser.
@@ -71,7 +83,7 @@ O golpe de perto e a magia da forma são **automáticos**. Na forma de Slime, a 
 |---|---|---|---|
 | Mover | WASD / setas | Analógico / direcional | Joystick |
 | Agir: interagir, quebrar paredes rachadas | Espaço ou F | A | AGIR |
-| Dash (segure para correr) | Shift | B | DASH |
+| Dash (segure para correr) | Ctrl | B | DASH |
 | Magia de cura | H | Y | CURA |
 | Trocar visual (e poder) | Q / E | LB / LT | setas da roda |
 | Invocação 1 · Invocação 2 | C · Z | RT · RB | setas das rodas |
@@ -269,7 +281,7 @@ O jogo salva a cada 5 minutos, ao fechar ou trocar de aba, e em **Salvar agora**
 
 - **Moradores passeiam pelo mapa em volta da cidade** (saem e voltam pela ponte), e os guardas fazem ronda por dentro da muralha. Quando chega o alerta de invasão, todos correm para dentro e ocupam **postos de defesa em anéis ao redor do cristal**, de onde atacam os invasores que entram na cidade ou chegam perto. Quem fica preso numa árvore ou pedra contorna o obstáculo.
 - **Rodas de visual e de invocação giram para os dois lados**: tocar no quadrado da esquerda volta para o anterior, e tocar no da direita vai para o próximo.
-- **Botão "Teleportar ao cristal"** embaixo do painel de vida, que aparece só durante a invasão. No teclado, a tecla é T. Ele leva você e as suas invocações até o cristal.
+- **Botão "Teleportar ao cristal"** embaixo do painel de vida, que aparece só durante a invasão (desde a v3.20.0, aparece sempre). No teclado, a tecla é T. Ele leva você e as suas invocações até o cristal.
 - **Invasões a cada 15 minutos.**
 - **Slimes da cidade com cor e visual diferentes:** cada um usa uma cor própria (24 cores) e um visual diferente, só entre os visuais que você já liberou. Quem sobra fica sem visual.
 

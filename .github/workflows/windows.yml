@@ -1,0 +1,29 @@
+name: App Windows
+
+# Monta o Slime-Instalador.exe e publica num lançamento. Só roda quando o app muda:
+# as mudanças no jogo chegam pelo site, sem instalador novo.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ github.token }}
