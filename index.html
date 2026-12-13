@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.22.0";
+const VERSION="v3.22.1";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1603,7 +1603,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
  const dec=v=>v-Math.sign(v)*Math.min(Math.abs(v),dt*7);p.wf=dec(p.wf);p.ws=dec(p.ws);p.ws2=dec(p.ws2);
  if(p.dead>0){p.djB=undefined;p.dead-=dt;if(p.dead<=0)respawn(p);return}
  /* tecla P: 16 tempos de dança, como se estivesse com os Fones de DJ (só visual e música) */
- if(p.djB!==undefined){p.djB+=dt*MUS.party.bpm/60;if(p.djB>=16)p.djB=undefined}else if(ctl&&inp.dj)p.djB=0;
+ if(p.djB!==undefined){p.djB+=dt*MUS.party.bpm/60;if(p.djB>=16)p.djB=undefined}else if(ctl&&inp.dj)p.djB=-.5;
  const fm=cosOf(p);p.fly=!!fm.fl;p.sm=!!fm.sm;p.ft=fm.kd||fm.t||0;
  const hs=p.haste>0?1.5:1;p.haste-=dt;p.shield-=dt;p.root-=dt;p.invis-=dt;p.rally-=dt;
  p.slow-=dt;p.cd-=dt*hs;p.af-=dt;p.dcd-=dt;p.imT-=dt;p.hcd-=dt;p.bless-=dt;p.scT-=dt;p.inv-=dt;p.scd-=dt*hs;
@@ -2355,7 +2355,7 @@ function readRemote(dt){const out=[];let host=null,ps=[];try{ps=NET.room.peers()
  for(const pe of ps){if(pe.sameTab){NET.me=pe.peer;continue}const pr=pe.presence||{};if(pr.w&&typeof pr.w==="object")host=pe;
   if(Array.isArray(pr.pl))pr.pl.slice(0,4).forEach((q,i)=>{if(!q||typeof q!=="object")return;const key=pe.peer+i,o=NET.rs[key]||(NET.rs[key]={rx:+q.x||0,ry:+q.y||0,a:-1,k:-1,peer:pe.peer});
    const x=clamp(+q.x||0,0,MW*T),y=clamp(+q.y||0,0,MH*T);o.rx+=(x-o.rx)*Math.min(1,dt*14);o.ry+=(y-o.ry)*Math.min(1,dt*14);if(Math.hypot(x-o.rx,y-o.ry)>300){o.rx=x;o.ry=y}
-   const r={mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>=0&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
+   const r={mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>-.9&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
    for(const[key,src]of[["s",q.s],["s2",q.s2]])if(Array.isArray(src)){const t=clamp(src[0]|0,1,NF-1);r[key]={t,x:clamp(+src[1]||0,0,MW*T),y:clamp(+src[2]||0,0,MH*T),fl:!!src[3],rem:1}}
    if((q.a|0)!==o.a){if(o.a>=0){o.afT=.15;for(let k=-2;k<=2;k++)burst(r.x+(r.fl?-20:20),r.y-6+k*6,"#ffffff",3,.14)}o.a=q.a|0}
    o.afT=(o.afT||0)-dt;o.castT=(o.castT||0)-dt;r.af=Math.max(0,o.afT);r.cast=Math.max(0,o.castT);
@@ -2752,7 +2752,7 @@ function beatNow(){if(AC&&AC.state==="running"&&musTheme==="party"){const st=60/
 const DJ_SKIN=()=>COS.findIndex(c=>c.dance);
 /* quem puxa o passo: um jogador que apertou P (começa no six seven); senão, a música da festa */
 function djLead(){const p=PL.find(p=>p.djB!==undefined)||NET.remote.find(r=>r.djB!==undefined&&PL.some(q=>Math.hypot(r.x-q.x,r.y-q.y)<16*T));return p?p.djB+8:beatNow()}
-function sixSeven(){const b=djLead(),l=b%12-8;return l<0?null:{k:Math.min(1,l*2,(4-l)*2),s:Math.cos(Math.PI*b)}}
+function sixSeven(){const b=djLead(),l=(b+.5)%12-8;/* entra meio tempo antes: o 6 chega inteiro na batida, depois 7, 6, 7 */return l<0?null:{k:Math.min(1,l*2,(4-l)*2),s:Math.cos(Math.PI*b)}}
 /* inclina o corpo para o lado da mão que está embaixo, com os pés parados */
 function lean(x,y,m,fn){if(!m)return fn();const px=Math.round(x+ox),py=Math.round(y+oy);X.save();X.translate(px,py);X.transform(1,0,-.16*m.s*m.k,1,0,0);X.translate(-px,-py);fn();X.restore()}
 /* mãozinha da cor do corpo, palma para cima, com o dedão para fora */
@@ -2780,7 +2780,7 @@ function drawHero(o){if(o.dead)return;const s=SLC[o.c],dj=o.djB!==undefined,skin
  if(cs&&cs.aura){X.save();X.globalAlpha=.3+.15*Math.sin(time*4);X.strokeStyle="#fff4b0";X.lineWidth=2;X.beginPath();X.ellipse(Math.round(o.x+ox),Math.round(fy-14+oy),26+Math.sin(time*3)*3,30,0,0,6.283);X.stroke();X.restore();GL.push([o.x,fy-14,48,"255,240,170",.4]);if(R()<.25)burst(o.x+(R()-.5)*40,fy-10,"#fff4b0",2,.8,0,-40)}
  lean(o.x+bx,fy-lift+bob,m,()=>slimeDraw(o.c,skin,o.x+bx,fy-lift+bob,fl,sx,sy,fw,o.ivs?.3:1,dance?0:o.vw||0));hands(o.c,o.x+bx,fy-lift+bob,1,m,1,o.ivs?.3:1);
  buffFx(o,o.x,fy-lift,30,30,o.hs,o.shd,o.rt);
- if(dj)txt("Party Time!",o.x+ox,fy-lift+bob+oy-52,["#ff7ae0","#7ae0ff","#ffe14a","#8aff8a"][Math.floor(o.djB)%4],22,"center");
+ if(dj)txt("Party Time!",o.x+ox,fy-lift+bob+oy-52,["#ff7ae0","#7ae0ff","#ffe14a","#8aff8a"][Math.floor(o.djB+4)%4],22,"center");
  txt(o.tag,o.x+ox,fy+oy+17,"#ffffff",15,"center");
  hpBar(o.x,fy+22,30,o.h/o.mh,"#5ae05a")}
 /* moradores da vila: slimes amigos com visuais e um de cada monstro devorado; dançam quando o DJ chega */
