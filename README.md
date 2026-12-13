@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.22.0
+
+- Tecla **P**: o slime coloca os fones de DJ e dança por 16 tempos, começando no six seven, com **Party Time!** escrito em cima. O menu agora abre só com **Esc**.
+- Jogadores online parados agora aparecem dançando na festa.
+
 ## Novidades da v3.21.0
 
 - Passinho do **six seven** na festa do DJ: a cada 8 batidas, os slimes criam mãozinhas e fazem o passinho por 4 batidas.
@@ -92,7 +97,8 @@ O golpe de perto e a magia da forma são **automáticos**. Na forma de Slime, a 
 | Trocar visual (e poder) | Q / E | LB / LT | setas da roda |
 | Invocação 1 · Invocação 2 | C · Z | RT · RB | setas das rodas |
 | Habilidades e visuais | K ou Tab | Select | ÁRVORE |
-| Menu, mapa do mundo e salvar | Esc ou P | Start | MENU |
+| Dançar por 16 tempos | P | — | — |
+| Menu, mapa do mundo e salvar | Esc | Start | MENU |
 
 ## O mundo
 
