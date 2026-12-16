@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.25.0";
+const VERSION="v3.26.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1454,6 +1454,7 @@ function buildFarms(){FARMS=[];FARMERS=[];FREG=[];
   const plots=[];for(let j=0;j<2;j++)for(let k=0;k<3;k++)plots.push({x:(fx+.6+k*1.3)*T,y:(fy-.1+j*1.3)*T});
   FARMS.push({i,x:fx,y:fy,cx:(fx+2)*T,cy:(fy+.5)*T,plots})});
  mons=mons.filter(m=>{if(!nearFarm(m.x,m.y))return true;MIDX.delete(m.id);return false});
+ for(let y=RM_Y-2;y<RM_Y+14;y++)for(let x=RM_X-1;x<RM_X+23;x++)map[y][x]=4;
  const f=FARMS[0];FARMERS.push({farm:0,x:f.cx,y:f.cy+20,hx:f.cx,hy:f.cy,wx:0,wy:0,wt:0,fl:0,ph:0,col:2,cs:COS.findIndex(c=>c.n==="Brotinho")})}
 /* monstros não nascem junto das plantações */
 const nearFarm=(x,y)=>FARMS.some(f=>Math.hypot(x-f.cx,y-f.cy)<9*T);
@@ -1469,7 +1470,7 @@ function farmWork(v,dt){const l=farmLv(),sp=(l>=7?90:45)*dt;let job=v.job;
  v.work+=dt;if(v.work<(l>=7?.8:1.8))return;v.job=null;v.wt=0;if(NET.mode==="client")return;
  if(l>=10)for(let j=0;j<NPLOT;j++)farmerDo(job.f,j);else farmerDo(job.f,job.j)}
 /* ===== Quest do fazendeiro (paralela à principal) ===== */
-const FQ=[["talk","Fale com o Fazendeiro, na Erva Curativa"],["plant","Plante a Erva Curativa"],["water","Regue a plantação"],["harvest","Colha quando amadurecer"],["store","Guarde a colheita no Baú (praça)"],["take","Pegue do Baú"],["eat","Coma a Erva: abra a mochila [B]"],["upgrade","Compre Fazendas no cristal (nível 10)"],["juice","Faça um suco (3 frutas iguais)"],["cook","Cozinhe um prato (2 + 2 frutas)"]];
+const FQ=[["talk","Fale com o Fazendeiro, na Erva Curativa"],["plant","Plante a Erva Curativa"],["water","Regue a plantação"],["harvest","Colha quando amadurecer"],["store","Guarde a colheita no Baú (em casa)"],["take","Pegue do Baú"],["eat","Coma a Erva: abra a mochila [B]"],["upgrade","Compre Fazendas no cristal (nível 10)"],["juice","Faça um suco (3 frutas iguais)"],["cook","Cozinhe um prato (2 + 2 frutas)"]];
 const fqIs=(p,ev)=>FQ[p.fq]&&FQ[p.fq][0]===ev;
 function fqDo(p,ev){if(!fqIs(p,ev))return;const n=++p.fq,gold=20*n;gain(p,p.lv>=MAXLV?0:20+n*15);if(NET.mode==="client")netHit(-3,gold,92);else G.cr+=gold;
  sfx("chest");say("Fazendeiro: muito bem! +"+gold+" ouro. "+(FQ[n]?"Agora: "+FQ[n][1]+".":"Você já sabe tudo da fazenda!"));saveDirty=1}
@@ -1480,8 +1481,8 @@ function farmerTalk(p){sfx("ok");if(fqIs(p,"talk")){say("Fazendeiro: “Oi! Quer
 function fqTick(p){if(fqIs(p,"upgrade")&&farmLv()>=1)fqDo(p,"upgrade");if((fqIs(p,"water")&&farmLv()>=1&&!G.fz[0].some(q=>q.s===1&&!q.w)&&G.fz[0].some(q=>q.s))||(fqIs(p,"harvest")&&p.bag[0]>0))fqDo(p,p.fq===2?"water":"harvest")}
 /* texto da quest abaixo do botão de teleporte e seta no alvo */
 function fqHud(p){const s=FQ[p.fq];if(!s||G.ch<2)return;const t="🌱 "+s[1],w=Math.min(300,t.length*7.2+16);rr(8,108,w,22,5);X.fillStyle="rgba(30,40,20,.85)";X.fill();X.strokeStyle="#8ad86a";X.lineWidth=1;X.stroke();txt(t,16,124,"#d8ffc0",15)}
-function fqMark(){const p=PL[0];if(!p||state!=="play"||!FQ[p.fq])return;const ev=FQ[p.fq][0];let t=null;
- if(ev==="talk")t=FARMERS[0];else if(ev==="store"||ev==="take")t=chestPos();else if(ev==="plant"||ev==="water"||ev==="harvest")t=FARMS[0].plots[1];else if(ev==="upgrade")t={x:cpX,y:cpY-20};
+function fqMark(){const p=PL[0];if(!p||state!=="play"||!FQ[p.fq]||p.in&&!["store","take","juice","cook"].includes(FQ[p.fq][0]))return;const ev=FQ[p.fq][0];let t=null;
+ if(ev==="talk")t=FARMERS[0];else if(ev==="store"||ev==="take")t=p.in?chestPos():houseDoorPos();else if(ev==="juice"||ev==="cook")t=p.in?kitchenPos():houseDoorPos();else if(ev==="plant"||ev==="water"||ev==="harvest")t=FARMS[0].plots[1];else if(ev==="upgrade")t={x:cpX,y:cpY-20};
  if(!t)return;const y=t.y-52+Math.sin(time*5)*4;txt(ev==="talk"?"!":"▼",t.x+ox,y+oy,"#8aff6a",ev==="talk"?30:22,"center")}
 /* crescimento (só quem hospeda): sem regar, na metade da velocidade */
 function farmTick(dt){if(NET.mode==="client")return;G.fz.forEach((f,i)=>{for(const q of f)if(q.s===1){q.t+=dt/CROPS[i].grow*(q.w?1:.5);if(q.t>=1){q.t=1;q.s=2;saveDirty=1}}})}
@@ -1494,8 +1495,6 @@ function farmAct(p){const a=plotAt(p);if(!a)return false;const c=CROPS[a.f];
  else{sfx(a.op==="Plantar"?"devour":"ui");if(a.op==="Regar")for(let k=0;k<10;k++)burst(a.x+(R()-.5)*16,a.y-18,pk(["#7ad8ff","#bff4ff"]),2,.4,(R()-.5)*30,40)}
  plotApply(a.f,a.j);if(a.f===0)fqDo(p,a.op==="Plantar"?"plant":a.op==="Regar"?"water":"harvest");if(NET.mode==="client")netHit(-3,a.f*10+a.j,95);return true}
 /* Baú do mundo (perto da praça) e mochila de cada jogador */
-const chestPos=()=>({x:cpX+3*T,y:cpY-4*T});
-const nearChest=p=>{const c=chestPos();return Math.hypot(p.x-c.x,p.y-c.y)<44};
 function chestMove(p,dir){let moved=0;for(let i=0;i<NCROP;i++){const from=dir>0?p.bag:G.bau,to=dir>0?G.bau:p.bag,n=Math.min(from[i],999-to[i],399);if(n<=0)continue;from[i]-=n;to[i]+=n;moved+=n;if(NET.mode==="client")netHit(-3,i*400+n,dir>0?94:93)}
  if(moved){saveDirty=1;sfx("chest");say(dir>0?"Guardado no Baú: "+moved+".":"Você pegou "+moved+" do Baú.");fqDo(p,dir>0?"store":"take")}else sfx("hurt")}
 /* pedidos vindos de quem não hospeda */
@@ -1528,8 +1527,6 @@ function useFood(p,k){if(!(p.food[k]>0)||p.dead>0)return;if(!--p.food[k])delete 
  say(foodName(k)+": "+foodIds(k).map(i=>BUFF_TXT[i]).join(", ")+".");num(p.x,p.y-34,foodName(k),"#ffe7a0");sfx("lvl");saveDirty=1}
 /* cozinha: marque 1 fruta (suco: 3 iguais), 2 (comida: 2 de cada) ou 3 (receita secreta: 1 de cada) */
 let cookSel=[];
-const kitchenPos=()=>({x:cpX-3*T,y:cpY-4*T});
-const nearKitchen=p=>{const c=kitchenPos();return Math.hypot(p.x-c.x,p.y-c.y)<44};
 function cook(p){const a=cookSel.slice().sort((x,y)=>x-y),n=a.length;if(!n){say("Marque de 1 a 3 frutas.");sfx("hurt");return}
  const need=[0,3,2,1][n],k="0jcs"[n]+a.join("-");
  if(n===3&&!SECRETS[a.join("-")]){say("Essas três frutas não combinam… nada foi gasto.");sfx("hurt");return}
@@ -1550,13 +1547,56 @@ function buffHud(p,x,y){(p.buff||[]).forEach((b,i)=>{const bx=x+i*62;rr(bx,y,58,
 function kitchenDraw(){const c=kitchenPos();shadow(c.x,c.y+9,20);blk(c.x-19,c.y-6,38,6,"#a86a30");blk(c.x-19,c.y-6,38,2,"#c8904a");blk(c.x-16,c.y,4,10,"#6a4020");blk(c.x+12,c.y,4,10,"#6a4020");
  blk(c.x-12,c.y-16,16,10,"#3a3a44");blk(c.x-13,c.y-18,18,3,"#6a6a74");smoke(c.x-5,c.y-20);blk(c.x+8,c.y-14,7,8,"#ff9a50");blk(c.x+11,c.y-18,2,5,"#d8dce6");txt("Cozinha",c.x+ox,c.y+oy-26,"#ffe7a0",14,"center")}
 /* janelas de mochila, Baú e cozinha (lista com rolagem) */
-function farmScreen(){const chest=state==="chest",items=chest?chestItems():state==="cook"?cookItems():bagItems();menuSel=clamp(menuSel,0,items.length-1);
+function farmScreen(){const chest=state==="chest",items=chest?chestItems():state==="cook"?cookItems():state==="book"?bookItems():bagItems();menuSel=clamp(menuSel,0,items.length-1);
  const vis=Math.min(items.length,11),top=clamp(menuSel-5,0,items.length-vis),h=vis*30+(chest?150:64),y=Math.max(8,(VH-h)/2);
- win(130,y,380,h,chest?"Baú":state==="cook"?"Cozinha e sucos":"Mochila");closeBtn(484,y+3,()=>{state="play"});
+ win(130,y,380,h,chest?"Baú":state==="cook"?"Cozinha e sucos":state==="book"?"Livro de receitas":"Mochila");closeBtn(484,y+3,()=>{state="play"});
  for(let k=0;k<vis;k++){const i=top+k,it=items[i],yy=y+48+k*30,s=i===menuSel;HIT.push({x:145,y:yy-20,w:350,h:26,fn:()=>{menuSel=i;it.act()},hov:()=>{if(vis===items.length)menuSel=i}});
   rr(145,yy-20,350,26,5);X.fillStyle=s?"rgba(170,130,60,.45)":"rgba(30,24,18,.75)";X.fill();X.strokeStyle=s?"#ffe14a":"#6a5a40";X.lineWidth=1;X.stroke();txt(it.t,VW/2,yy-1,s?"#ffffff":"#d8c8a0",18,"center")}
  if(chest){const L=CROPS.map((c,i)=>G.bau[i]?c.n+" "+G.bau[i]:"").filter(Boolean),yy=y+48+vis*30;txt("No Baú:",VW/2,yy,"#ffe7a0",17,"center");
   if(!L.length)txt("vazio",VW/2,yy+20,"#a89878",16,"center");for(let k=0;k<L.length;k+=3)txt(L.slice(k,k+3).join(" · "),VW/2,yy+20+k/3*17,"#e8dcc0",15,"center")}}
+/* ===== Casa que vira castelo, com interior ===== */
+const HOUSE_N=["Casa","Casa grande","Sobrado","Mansão","Forte","Castelo"];
+const houseStage=()=>{if(allMax())return 5;const s=CITY.reduce((a,u,i)=>a+(G.vup[i]|0),0);return s>=55?4:s>=40?3:s>=25?2:s>=10?1:0};
+const houseDoorPos=()=>({x:cpX,y:cpY-6*T+10});
+/* o interior é uma área isolada no mar, no canto do mapa; cresce a cada fase da casa */
+const RM_X=30,RM_Y=30,room=()=>{const s=houseStage();return{s,x:RM_X*T,y:RM_Y*T,w:(11+s*2)*T,h:(7+s)*T}};
+const chestPos=()=>{const r=room();return{x:r.x+1.7*T,y:r.y+1.6*T}};
+const kitchenPos=()=>{const r=room();return{x:r.x+4.4*T,y:r.y+1.6*T}};
+const juicePos=()=>{const r=room();return{x:r.x+7*T,y:r.y+1.6*T}};
+const bookPos=()=>{const r=room();return{x:r.x+r.w-1.6*T,y:r.y+1.7*T}};
+const exitPos=()=>{const r=room();return{x:r.x+r.w/2,y:r.y+r.h-14}};
+const at=(p,c,d=36)=>Math.hypot(p.x-c.x,p.y-c.y)<d;
+const nearChest=p=>!!p.in&&at(p,chestPos()),nearKitchen=p=>!!p.in&&(at(p,kitchenPos())||at(p,juicePos())),nearBook=p=>!!p.in&&at(p,bookPos()),nearDoor=p=>p.in?at(p,exitPos(),38):G.ch>=2&&at(p,houseDoorPos(),34);
+function moveTo(p,x,y){p.x=x;p.y=y;for(const s of[p.su,p.su2])if(s){s.x=x+16;s.y=y;s.wp=null}}
+/* a câmera é uma só: na mesma tela, todos entram e saem juntos */
+function houseDoor(p){const out=!!p.in;PL.forEach((q,i)=>{if(out){const d=houseDoorPos();q.in=0;moveTo(q,d.x+i*14,d.y+22)}else{const e=exitPos();q.in=1;moveTo(q,e.x+i*18-9,e.y-30)}});zoneT=0;sfx("ui");updCam();
+ say(out?"Você saiu de casa.":HOUSE_N[houseStage()]+": Baú, cozinha, mesa de sucos e livro de receitas.")}
+function houseClamp(p){if(!p.in)return;const r=room();if(Math.abs(p.x-r.x-r.w/2)>24*T||Math.abs(p.y-r.y-r.h/2)>18*T){p.in=0;return}
+ for(const e of[p,p.su,p.su2])if(e){e.x=clamp(e.x,r.x+14,r.x+r.w-14);e.y=clamp(e.y,r.y+30,r.y+r.h-8)}}
+/* a casa do lado de fora, em cada fase */
+function homeDraw(x,y){const s=houseStage();if(s===5){castle(x,y);blk(x-10,y-26,20,28,"#3a2412");blk(x-8,y-24,16,26,"#6a4020");blk(x+3,y-12,3,3,"#ffd84a")}
+ else{const w=[60,84,84,100,132][s],h=[34,42,68,68,66][s],wall=s>=4?"#8a8e98":s>=2?"#d8b888":"#c8a878";shadow(x,y+3,w*.6);
+  if(s>=3)for(const d of[-1,1]){const bx=x+d*(w/2+12);blk(bx-14,y-h+18,28,h-18,wall);roof(bx,y-h+18,28,16,s>=4?"#4a5468":"#8a3a2a");blk(bx-4,y-h+28,8,9,NIGHT>.3?"#ffd88a":"#6a8aa8")}
+  blk(x-w/2-1,y-h-1,w+2,h+2,"#2a1c10");blk(x-w/2,y-h,w,h,wall);
+  if(s>=4){for(let q=0;q<w-4;q+=12)blk(x-w/2+q,y-h-8,8,8,wall);for(let j=10;j<h;j+=10)blk(x-w/2,y-h+j,w,1,"#6a6e78")}else roof(x,y-h,w,[22,26,26,30][s],["#8a4a2a","#9a3a2a","#7a3048","#3a5a8a"][s]);
+  for(const d of[-1,1]){const wx=x+d*w*.3-6;blk(wx,y-24,12,11,"#2a1c10");blk(wx+1,y-23,10,9,NIGHT>.3?"#ffd88a":"#8ac0e0")}
+  if(s>=2)for(const d of[-1,0,1]){const wx=x+d*w*.28-6;blk(wx,y-h+9,12,11,"#2a1c10");blk(wx+1,y-h+10,10,9,NIGHT>.3?"#ffd88a":"#8ac0e0")}
+  if(s===0)blk(x+14,y-h-24,7,14,"#6a6460"),smoke(x+17,y-h-26);
+  blk(x-9,y-23,18,23,"#3a2412");blk(x-7,y-21,14,21,"#6a4020");blk(x+3,y-11,3,3,"#ffd84a")}
+ txt(HOUSE_N[s],x+ox,y+oy+22,"#ffe7a0",14,"center")}
+function roomDraw(){if(!PL[0]?.in)return;const r=room(),s=r.s;X.fillStyle="#0b0706";X.fillRect(0,0,VW,VH);
+ blk(r.x-10,r.y-44,r.w+20,r.h+54,"#3a2412");blk(r.x,r.y,r.w,r.h,s>=4?"#6a6a74":"#8a5a30");
+ for(let j=0;j<r.h;j+=16){blk(r.x,r.y+j,r.w,1,"rgba(0,0,0,.25)");for(let i=(j/16%2)*24;i<r.w;i+=48)blk(r.x+i,r.y+j,1,16,"rgba(0,0,0,.2)")}
+ blk(r.x,r.y-36,r.w,40,s>=4?"#8a8e98":"#c8a878");blk(r.x,r.y+4,r.w,4,"#5a3a1e");
+ for(let i=1;i<=1+s;i++){const wx=r.x+i*r.w/(2+s);blk(wx-9,r.y-30,18,18,"#2a1c10");blk(wx-7,r.y-28,14,14,NIGHT>.3?"#2a3a6a":"#8ac0e0");blk(wx-1,r.y-28,2,14,"#2a1c10");if(s>=3){blk(wx+16,r.y-30,8,22,"#a8303a");blk(wx+18,r.y-8,4,4,"#e8c25a")}}
+ const e=exitPos(),rw=Math.min(r.w-4*T,(3+s)*T);blk(e.x-rw/2,r.y+r.h*.42,rw,r.h*.4,s>=2?"#7a2a3a":"#4a6a3a");blk(e.x-rw/2+5,r.y+r.h*.42+5,rw-10,r.h*.4-10,s>=2?"#9a3a4a":"#5a8a4a");
+ blk(e.x-18,e.y+6,36,16,"#1a0e06");blk(e.x-15,e.y+8,30,14,"#6a4020");txt("Saída",e.x+ox,e.y+oy+4,"#ffe7a0",14,"center");
+ kitchenDraw();const c=chestPos();shadow(c.x,c.y+8,16);blk(c.x-14,c.y-12,28,20,"#1a120c");blk(c.x-13,c.y-11,26,8,"#a86a30");blk(c.x-13,c.y-3,26,10,"#8a5224");blk(c.x-13,c.y-4,26,2,"#e8c25a");blk(c.x-3,c.y-6,6,7,"#ffd84a");txt("Baú",c.x+ox,c.y+oy-18,"#ffe7a0",14,"center");
+ const j=juicePos();blk(j.x-18,j.y-4,36,6,"#a86a30");blk(j.x-14,j.y+2,4,9,"#6a4020");blk(j.x+10,j.y+2,4,9,"#6a4020");for(const[d,cl]of[[-11,"#ff8018"],[-1,"#9a50c8"],[9,"#e8402a"]]){blk(j.x+d-1,j.y-16,9,12,"#d8e8f0");blk(j.x+d,j.y-12,7,8,cl)}txt("Sucos",j.x+ox,j.y+oy-24,"#ffe7a0",14,"center");
+ const b=bookPos();shadow(b.x,b.y+9,12);blk(b.x-3,b.y-6,6,16,"#6a4020");blk(b.x-14,b.y-16,28,12,"#4a2a5a");blk(b.x-12,b.y-15,11,9,"#f0e4c8");blk(b.x+1,b.y-15,11,9,"#f0e4c8");txt("Receitas",b.x+ox,b.y+oy-24,"#ffe7a0",14,"center");
+ LT.push([r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h),1],[r.x+r.w*.2,r.y+r.h*.3,r.w*.6,1],[r.x+r.w*.8,r.y+r.h*.3,r.w*.6,1])}
+function bookItems(){const p=bagOwner,a=[];for(const[t,list,pre]of[["",RECIPES,"c"],["Secreta: ",SECRETS,"s"]])for(const id in list){const known=p.rec.includes(pre+id),names=id.split("-").map(i=>CROPS[+i].n).join(" + ");
+  a.push({t:known?t+list[id]+" ("+names+")":pre==="c"?list[id]+" (???)":"??? (receita secreta)",act:()=>sfx("ui")})}a.push({t:"Fechar",act:()=>{state="play"}});return a}
 /* desenho dos canteiros por fase: terra, semente, broto, planta e maduro */
 function cropDraw(i,q,x,y){const c=CROPS[i];X.fillStyle="#000";blk(x-12,y-3,24,9,q.w?"#3a2210":"#7a5230");blk(x-12,y-3,24,2,q.w?"#53321a":"#96683e");
  if(q.s===0)return;const g=q.s===2?3:q.t<.25?0:q.t<.65?1:2;
@@ -1573,9 +1613,10 @@ function farmDraw(){for(const f of FARMS){const x=f.x*T,y=f.y*T;if(Math.abs(x-ca
   if(open)f.plots.forEach((o,j)=>cropDraw(f.i,G.fz[f.i][j],o.x,o.y));
   const lb=CROPS[f.i].n+(open?"":" · nível "+f.i*10),w=lb.length*7+14,sx=f.cx-w/2;blk(f.cx-1,y-40,3,12,"#5a3a1e");blk(sx,y-54,w,16,"#1a120c");blk(sx+1,y-53,w-2,14,open?"#8a5a2e":"#4a4038");
   txt(lb,f.cx+ox,y-41+oy,open?"#ffe7a0":"#b8b0a0",15,"center")}
- kitchenDraw();const c=chestPos();shadow(c.x,c.y+8,16);blk(c.x-14,c.y-12,28,20,"#1a120c");blk(c.x-13,c.y-11,26,8,"#a86a30");blk(c.x-13,c.y-3,26,10,"#8a5224");blk(c.x-13,c.y-4,26,2,"#e8c25a");blk(c.x-3,c.y-6,6,7,"#ffd84a");txt("Baú",c.x+ox,c.y+oy-18,"#ffe7a0",14,"center");
- if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");fqMark();
- if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
+
+ if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");}
+function hintDraw(){fqMark();
+ if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearDoor(p)?p.in?"Sair":"Entrar":nearBook(p)?"Receitas":nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
 /* atalhos de teste, só quando o jogo é aberto pelo arquivo no computador */
 if(location.protocol==="file:")addEventListener("keydown",e=>{if(state!=="play")return;
  if(e.code==="F8"){for(const p of PL){p.lv=Math.min(MAXLV,p.lv+10);p.bag=p.bag.map(n=>Math.min(999,n+5))}G.cr+=1000;say("Teste: +10 níveis, +5 de cada item, +1000 ouro")}
@@ -1733,7 +1774,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
    if(p.run&&R()<.4)burst(p.x-p.fx*10,p.y+8,PCOL[p.col],3,.3,-p.fx*40,-R()*20)}
   if(inp.dash&&p.dcd<=0){p.dsh=.18+.04*S(p,"def7");p.dcd=.7*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
   if(inp.fp)cycleCos(p,-1);if(inp.fn)cycleCos(p,1);if(inp.sp)cycleSum(p,1);if(inp.sn)cycleSum(p,2);
-  if(inp.act){if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
+  if(inp.act){if(nearDoor(p)){houseDoor(p);inp.atk=0}else if(nearBook(p)){state="book";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
   if(inp.heal)healSpell(p)}
  else{p.mv=0;p.run=0}
  if(p.dsh>0){p.dsh-=dt;mv(p,p.fx*430*dt,p.fy*430*dt);burst(p.x,p.y-4,PCOL[p.col],5,.25,(R()-.5)*30,(R()-.5)*30)}
@@ -2820,8 +2861,8 @@ function cityDraw(){const wl=cl("wall"),R0=11*T;
  if(cl("house")>=2)for(const[a,b]of[[-3,-2],[3,-2],[-3,2.6],[3,2.6]]){const x=cpX+a*T,y=cpY+b*T;blk(x-1,y-26,3,26,"#2a2a30");blk(x-4,y-30,9,6,"#3a3a44");blk(x-2,y-29,5,4,"#ffe0a0");LT.push([x,y-26,110,.6]);GL.push([x,y-27,14,"255,220,150",.4])}
  cityWalls(0);
  /* construções (ordenadas pela altura na tela): moradias, templo, mercador, ferreiro, guilda e, com tudo no máximo, o castelo */
- const hl=cl("house"),BK=["m","m","t","c","f","g","m"],D=HUTS.map((h,i)=>[h[1]*T+16,i]);if(allMax())D.push([cpY-6*T,-1]);D.sort((a,b)=>a[0]-b[0]);
- for(const[,i]of D){if(i<0){castle(cpX,cpY-6*T);continue}const h=HUTS[i],x=h[0]*T+16,y=h[1]*T+16,k=BK[i]||"m",sx=Math.round(x+ox),sy=Math.round(y+oy);X.save();X.translate(sx,sy);X.scale(1.3,1.3);X.translate(-sx,-sy);
+ const hl=cl("house"),BK=["m","m","t","c","f","g","m"],D=HUTS.map((h,i)=>[h[1]*T+16,i]);D.push([cpY-6*T,-1]);D.sort((a,b)=>a[0]-b[0]);
+ for(const[,i]of D){if(i<0){homeDraw(cpX,cpY-6*T);continue}const h=HUTS[i],x=h[0]*T+16,y=h[1]*T+16,k=BK[i]||"m",sx=Math.round(x+ox),sy=Math.round(y+oy);X.save();X.translate(sx,sy);X.scale(1.3,1.3);X.translate(-sx,-sy);
   if(k==="t")templo(x,y,cl("heal"));else if(k==="f")ferreiro(x,y,cl("smith"));else if(k==="g")guilda(x,y,cl("bar"));else if(k==="c")mercador(x,y,hl);else moradia(x,y,hl,i,x<cpX?-1:1);X.restore()}
  if(hl>=6)for(const[a,b]of[[-8,-3],[8,-3],[-4,8],[4,8]])lamp(cpX+a*T,cpY+b*T);
  cityWalls(1)}
@@ -3087,11 +3128,11 @@ function hud(){const multi=PL.length>1,gl=goal();
  if(boss){const t=MT[boss.t],bw=multi?188:280,bx=VW/2-bw/2;frame(bx,ty,bw,28);txt("Nv "+(boss.lv||1)+" "+(boss.boss2?"Chefe ":"")+t.n+(boss.rage?" · FÚRIA":""),VW/2,ty+14,PL[0]?TIER_COL[lvTier((boss.lv||1)-PL[0].lv)]:"#ff9ab8",17,"center");bar(bx+8,ty+18,bw-16,5,boss.hp/boss.mhp,"#ff3a7a","#ffb0c8");ty+=32}
  if(zoneT>0){X.globalAlpha=clamp(zoneT,0,1);txt("— "+zoneName+" —",VW/2,ty+20,"#ffffff",20,"center");X.globalAlpha=1;ty+=30}
  const msgY=ty+10;
- if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);fqHud(PL[0]);buffHud(PL[0],8,136);if(showMM)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
+ if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);fqHud(PL[0]);buffHud(PL[0],8,136);if(showMM&&!PL[0].in)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
  else{PL.forEach(p=>{const right=p.slot%2===1,bottom=p.slot>=2,x=right?VW-220:8;if(!bottom){panel(p,x,8);wheels(p,x+106,8+60+30,.5)}else{panel(p,x,VH-68);wheels(p,x+106,VH-68-34,.5)}});
   if(showMM)minimap(VW/2-85,ty+(zoneT>0?28:0),camx+VW/2,camy+VH/2);msgBox(64,Math.max(ty+(showMM?100:8),170),VW-128)}
  if(savedT>0){X.globalAlpha=clamp(savedT,0,1);txt("Jogo salvo",VW-8,VH-8,"#a8ffb8",16,"right");X.globalAlpha=1}
- if(gl.ar&&state==="play")goalArrow(gl);
+ if(gl.ar&&state==="play"&&!PL[0].in)goalArrow(gl);
  if(bt>0){X.globalAlpha=clamp(bt,0,1);txt(bannerT,VW/2,VH/2-40,"#ffe14a",44,"center");X.globalAlpha=1}}
 /* seta da missão: na tela, pula em cima do alvo; fora dela, fica na borda apontando para ele, com a distância */
 function arrowShape(s){X.fillStyle="#ffe14a";X.strokeStyle="#07050d";X.lineWidth=3;X.beginPath();X.moveTo(s,0);X.lineTo(-s*.7,-s*.8);X.lineTo(-s*.3,0);X.lineTo(-s*.7,s*.8);X.closePath();X.stroke();X.fill()}
@@ -3202,7 +3243,7 @@ function overlay(){if(state==="worldmap"){worldMap();return}X.fillStyle="rgba(8,
   const im=ELN.filter((_,e)=>hasRes(PL[0],e));txt("Resistências ("+Math.round(Math.min(.75,.25+.1*S(PL[0],"def6"))*100)+"%): "+(im.length?im.join(", "):"nenhuma ainda"),VW/2,416,"#a8ffb8",15,"center");
   let n=0;for(let k=0;k<secrets.length;k++)if(PL[0].sec&(1<<k))n++;txt("Segredos "+n+"/"+secrets.length+" · Visuais "+(cosList(PL[0]).length-1)+"/"+NSKIN,VW/2,438,"#a89878",15,"center")}
  if(state==="tree")treeScreen();
- if(state==="bag"||state==="chest"||state==="cook")farmScreen();
+ if(state==="bag"||state==="chest"||state==="cook"||state==="book")farmScreen();
  if(state==="upgrade"){win(70,30,500,440,"Cristal Central · Construções");closeBtn(544,33,()=>{state="play"});txt("“O ouro dos monstros constrói "+cityName()+".” Ouro: "+G.cr,VW/2,74,"#ffd84a",17,"center");
   menuList(upgItems(),VW/2,108,menuSel,440);const u=CITY[menuSel];if(u&&upgItems().length<=10){const l=G.vup[menuSel]|0;txt(l>=LMAX?"Nível máximo: "+u.d[LMAX-1]:"Próximo nível: "+u.d[l],VW/2,412,"#e8dcc0",16,"center");if(l)txt("Agora: "+u.d[l-1],VW/2,434,"#a89878",15,"center")}}
  if(state==="naming"){win(90,150,460,200,"Vila dos Slimes");txt(G.ch>=2?"Dê o seu nome à cidade":"Os slimes te receberam como herói!",VW/2,194,"#ffe7a0",23,"center");txt("Que nome terá a vila? (só você vê este nome)",VW/2,218,"#e8dcc0",19,"center");
@@ -3318,11 +3359,11 @@ function startGame(world,profs,keep){if(!keep)leaveNet();NET.foreign=0;resetWorl
  const p=mkPlayer(0,profs&&profs[0],{kb:true,pad:p1pad});PL.push(p);applySecrets(p.sec);loadSeen();chShown=G.ch>=3?1:0;state="play";updCam();
  say(PL[0].vn?"Bem-vindo de volta a "+cityName()+"!":"Sábio: você renasceu como um slime… mas não é um slime malvado! Fale com o Ancião da cidade (aperte ["+kn(p,"act")+"] perto dele).");sfx("ok")}
 function toTitle(){writeSave();NET.want=0;NET.bg=0;leaveNet();NET.foreign=0;PL=[];state="title";menuSel=0;tSel=3;selectChar(curChar)}
-function updCam(){const al=PL.filter(p=>p.dead<=0),s=al.length?al:PL;if(!s.length)return;let x=0,y=0;for(const p of s){x+=p.x;y+=p.y}x/=s.length;y/=s.length;camx=clamp(x-VW/2,0,MW*T-VW);camy=clamp(y-VH/2,0,MH*T-VH)}
-const OVER=["cook","bag","chest","pause","tree","upgrade","naming","chend","worldmap"];
+function updCam(){if(PL[0]&&PL[0].in){const r=room();camx=r.x+r.w/2-VW/2;camy=r.y+r.h/2-VH/2-20;return}const al=PL.filter(p=>p.dead<=0),s=al.length?al:PL;if(!s.length)return;let x=0,y=0;for(const p of s){x+=p.x;y+=p.y}x/=s.length;y/=s.length;camx=clamp(x-VW/2,0,MW*T-VW);camy=clamp(y-VH/2,0,MH*T-VH)}
+const OVER=["book","cook","bag","chest","pause","tree","upgrade","naming","chend","worldmap"];
 function play(dt){shake=Math.max(0,shake-dt*22);const ctl=state==="play";
  if(ctl){if(KP.KeyN)showMM=showMM?0:1;if(KP.KeyM)SND=SND?0:1;if(KP.KeyT&&PL[0])teleCrystal(PL[0])}
- for(const p of PL){const inp=inputFor(p),c=state==="play";if(c&&inp.pause){state="pause";menuSel=0;sfx("ui")}else if(c&&inp.bag){state="bag";bagOwner=p;menuSel=0;sfx("ui")}else if(c&&inp.tree){state="tree";treeOwner=p;treeSel=0;sfx("ui")}updPlayer(p,dt,inp,c&&state==="play")}
+ for(const p of PL){const inp=inputFor(p),c=state==="play";if(c&&inp.pause){state="pause";menuSel=0;sfx("ui")}else if(c&&inp.bag){state="bag";bagOwner=p;menuSel=0;sfx("ui")}else if(c&&inp.tree){state="tree";treeOwner=p;treeSel=0;sfx("ui")}updPlayer(p,dt,inp,c&&state==="play");houseClamp(p)}
  dayTick(dt);
  if(NET.mode!=="client"){monsterAI(dt);updVillage(dt);respawnTick()}else lerpMons(dt);
  contact(dt);updShots(dt);updEshots(dt);updFx(dt);tickLater(dt);updVillagers(dt);
@@ -3337,9 +3378,9 @@ function menus(mi){
  if(state==="naming"){const g=padNow.find(q=>q&&(q.pr[0]||q.pr[9])),l=KP.ArrowLeft||padNow.some(q=>q&&(q.pr[14]||q.se==="l")),r=KP.ArrowRight||padNow.some(q=>q&&(q.pr[15]||q.se==="r"));
   if(l||r){nameBuf=randName();if(NMI)NMI.value=nameBuf;sfx("ui")}if(KP.Enter||g)confirmVillage();return}
  if(state==="worldmap"){if(mi.back||mi.ok)state="pause";return}
- const list=state==="online"?onlineItems():state==="confirmNew"?CONF:state==="confirmDel"?DELC:state==="pause"?pauseItems():state==="upgrade"?upgItems():state==="bag"?bagItems():state==="chest"?chestItems():state==="cook"?cookItems():null;
+ const list=state==="online"?onlineItems():state==="confirmNew"?CONF:state==="confirmDel"?DELC:state==="pause"?pauseItems():state==="upgrade"?upgItems():state==="bag"?bagItems():state==="chest"?chestItems():state==="cook"?cookItems():state==="book"?bookItems():null;
  if(list){menuSel=clamp(menuSel,0,list.length-1);if(mi.u)menuSel=(menuSel+list.length-1)%list.length;if(mi.d)menuSel=(menuSel+1)%list.length;
-  if((mi.l||mi.r)&&list[menuSel].adj){list[menuSel].adj(mi.r?1:-1);sfx("ui")}else if(mi.ok){sfx("ok");list[menuSel].act()}else if(mi.back){if(state==="pause"||state==="upgrade"||state==="bag"||state==="chest"||state==="cook")state="play";else if(state==="online"||state==="confirmNew"||state==="confirmDel")state="title"}return}
+  if((mi.l||mi.r)&&list[menuSel].adj){list[menuSel].adj(mi.r?1:-1);sfx("ui")}else if(mi.ok){sfx("ok");list[menuSel].act()}else if(mi.back){if(state==="pause"||state==="upgrade"||state==="bag"||state==="chest"||state==="cook"||state==="book")state="play";else if(state==="online"||state==="confirmNew"||state==="confirmDel")state="title"}return}
  if(state==="controls"&&(mi.ok||mi.back)){state="title";return}
  if((state==="bag"||state==="chest")&&KP.KeyB){state="play";return}
  if(state==="connecting"&&mi.back){NET.want=0;leaveNet();NET.foreign=0;PL=[];state="title";return}
@@ -3373,7 +3414,7 @@ function ui640(fn,bg){const off=Math.round((VW-640)/2);if(off<=0){fn();return}co
 function draw(){HIT=hitArr();X.setTransform(Q,0,0,Q,0,0);X.imageSmoothingEnabled=SMOOTH;X.fillStyle="#000";X.fillRect(0,0,VW,VH);
  if(!PL.length||["title","online","connecting","controls","confirmNew","confirmDel"].includes(state)){ox=oy=0;ui640(titleScreen,titleBg);return}
  LT=[];GL=[];ox=-Math.round(camx+(R()-.5)*shake);oy=-Math.round(camy+(R()-.5)*shake);
- ground();barrier();seal();farmDraw();mineDraw();village();fortress();
+ ground();barrier();seal();farmDraw();mineDraw();village();fortress();roomDraw();hintDraw();
  for(const p of plants){if(Math.abs(p.x-camx-VW/2)>VW||Math.abs(p.y-camy-VH/2)>VH)continue;const sw=Math.sin(time*2+p.x)*.06;spr(HERB,p.x,p.y+8,0,1+sw,1);if(ZONES[zoneOfPx(p.x,p.y)].out)LT.push([p.x,p.y,50,.35]);GL.push([p.x,p.y,18,"120,255,120",.18+.08*Math.sin(time*3+p.x)])}
  const vis=o=>Math.abs(o.x-camx-VW/2)<VW/2+100&&Math.abs(o.y-camy-VH/2)<VH/2+120,ents=[];
  for(const m of mons)if(vis(m))ents.push([m.y,0,m]);

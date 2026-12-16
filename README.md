@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.26.0
+
+- **Sua casa** no lugar do castelo: vira casa grande, sobrado, mansão, forte e castelo conforme os upgrades. Entre pela porta.
+- **Interior** com Baú, cozinha, mesa de sucos e livro de receitas; cresce a cada fase. O castelo agora exige também Fazendas 10.
+
 ## Novidades da v3.25.0
 
 - **Buffs das frutas** (personagem e invocações), até 3 ao mesmo tempo, com ícones e tempo.
