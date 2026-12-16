@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.32.0
+
+- **Grande Sábio (G):** auxiliar dentro do slime, com cena própria, avisos, análise de inimigos, guia e perguntas. Evolui nos níveis 25, 50, 75 e 100.
+- **Fusão total (V):** na forma base, o slime usa várias habilidades ao mesmo tempo e todas as curas, no lugar da magia aleatória. Há habilidades exclusivas dessa forma.
+
 ## Novidades da v3.31.0
 
 - **Dash em bola:** o slime gira e corre por 3 segundos, com rastro; a recarga de 3 segundos começa quando ele para.
@@ -146,6 +151,7 @@ O golpe de perto e a magia da forma são **automáticos**. Na forma de Slime, a 
 | Invocação 1 · Invocação 2 | C · Z | RT · RB | setas das rodas |
 | Habilidades e visuais | K ou Tab | Select | ÁRVORE |
 | Mochila (comer frutas, pratos) | B | R3 | MOCHILA |
+| Grande Sábio · ligar a fusão | G · V | menu (Start) | botão ao lado da mochila |
 | Dançar por 16 tempos | P | — | — |
 | Menu, mapa do mundo e salvar | Esc | Start | MENU |
 
