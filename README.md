@@ -10,6 +10,10 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.23.0
+
+- **Fazendas:** 11 plantações em volta das muralhas (só a Erva Curativa liberada nesta versão). Plante, regue, colha, abra a mochila (**B**) e guarde no **Baú** perto da praça.
+
 ## Novidades da v3.22.1
 
 - O six seven agora começa no **6** e vai para o **7**.
