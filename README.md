@@ -10,6 +10,13 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.28.0
+
+- **Chuva** rega todas as fazendas.
+- **Pragas:** corvos ou lagartas atacam; defenda em 60 segundos ou perde a colheita.
+- **Feira:** venda o que sobrar.
+- **Casa decorada:** móveis comprados com ouro e troféus dos chefes.
+
 ## Novidades da v3.27.0
 
 - **Pedidos dos moradores:** um slime perto da praça pede um suco ou prato e paga em ouro.
@@ -126,6 +133,7 @@ O golpe de perto e a magia da forma são **automáticos**. Na forma de Slime, a 
 | Trocar visual (e poder) | Q / E | LB / LT | setas da roda |
 | Invocação 1 · Invocação 2 | C · Z | RT · RB | setas das rodas |
 | Habilidades e visuais | K ou Tab | Select | ÁRVORE |
+| Mochila (comer frutas, pratos) | B | R3 | MOCHILA |
 | Dançar por 16 tempos | P | — | — |
 | Menu, mapa do mundo e salvar | Esc | Start | MENU |
 
