@@ -10,6 +10,13 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.40.0
+
+- **Golpes em estilo anime**, que ficam mais grandiosos conforme o nível (5 estágios).
+- **Golpes especiais dos chefes:** uma área vermelha mostra onde vão cair; saia dela a tempo.
+- **Grande Sábio:** prende o alvo e, na fusão, solta golpes supremos. No menu dele dá para desligar o **Clarão** e reduzir os **Efeitos**.
+- O Dragão do Vendaval aliado também usa o golpe dele.
+
 ## Novidades da v3.39.0
 
 - **Asas novas e animadas**, em estilo anime, em todos os visuais que têm asa.
