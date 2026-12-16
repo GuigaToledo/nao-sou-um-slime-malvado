@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.30.0";
+const VERSION="v3.31.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1888,7 +1888,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
   if(p.mv){const l=Math.hypot(dx,dy)||1;p.fx=dx/l;p.fy=dy/l;if(Math.abs(dx)>.1)p.fl=dx<0;const s=p.root>0?0:100*fm.fs*dt*(p.slow>0?.5:1)*(p.run?1.6:1)*(p.haste>0?1.15:1)*(1+.15*bv(p,2));let mx=dx*s,my=dy*s;
    if(PL.length>1){if((p.x+mx<camx+14&&mx<0)||(p.x+mx>camx+VW-14&&mx>0))mx=0;if((p.y+my<camy+24&&my<0)||(p.y+my>camy+VH-8&&my>0))my=0}mv(p,mx,my);
    if(p.run&&R()<.4)burst(p.x-p.fx*10,p.y+8,PCOL[p.col],3,.3,-p.fx*40,-R()*20)}
-  if(inp.dash&&p.dcd<=0){p.dsh=.18+.04*S(p,"def7");p.dcd=.7*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
+  if(inp.dash&&p.dcd<=0){p.dsh=DASH_T+.2*S(p,"def7");p.dcd=p.dsh+3*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
   if(inp.fp)cycleCos(p,-1);if(inp.fn)cycleCos(p,1);if(inp.sp)cycleSum(p,1);if(inp.sn)cycleSum(p,2);
   if(inp.act){if(nearDoor(p)){houseDoor(p);inp.atk=0}else if(nearBook(p)){state="book";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(nearFair(p)){state="fair";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearShop(p)){state="shop";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearOrder(p)){deliver(p);inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
   if(inp.heal)healSpell(p)}
@@ -1904,7 +1904,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
   if(k){const tg=nearMon(p,KD[k][0]*(k==="charge"||k==="stomp"||k==="spin"||k==="web"||k==="cloud"?.8:1));if(!tg&&!fm.k)p.rk=null;if(tg||k==="holy"||(ctl&&inp.skill&&fm.k)){if(tg)face(p,tg);const cr=R()<critC(p);p.ft=ft;
     cast(p,k,dmg(p)*(cr?2:1)*(fm.k?1:.6)*(SKPW[p.skin]||1),tg,p,cr);p.ft=fm.kd||fm.t||0;p.scd=fm.k?KD[k][1]*(1-.06*S(p,"atk4")):1;p.scdM=p.scd;p.ki++;p.kk=KL.indexOf(k);p.kseq++;p.lastRK=k;p.rk=null}}}
  doDash(p,dt,dmg(p)*2,p);
- {const tA=(x,y)=>{const t=map[Math.floor(y/T)]?.[Math.floor(x/T)];return t===5||(t===1&&ZONES[zoneOfPx(x,y)].out)};if(p.dash>0)p.tpass=.05;else if(p.tpass>0)p.tpass=[[-9,-9],[9,-9],[-9,9],[9,9]].some(([a,b])=>tA(p.x+a,p.y+b))?.05:0}
+ {const tA=(x,y)=>{const t=map[Math.floor(y/T)]?.[Math.floor(x/T)];return t===5||(t===1&&ZONES[zoneOfPx(x,y)].out)};if(p.dsh>0)p.tpass=.05;else if(p.tpass>0)p.tpass=[[-9,-9],[9,-9],[-9,9],[9,9]].some(([a,b])=>tA(p.x+a,p.y+b))?.05:0}
  const hi=plants.findIndex(q=>Math.abs(q.x-p.x)<26&&Math.hypot(q.x-p.x,q.y-p.y)<26);if(hi>=0)herb(p,hi);cryTouch(p);rockPush(p,dt);
  const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T),tt=map[ty]?.[tx];
  if(tt===9&&p.sm){map[ty][tx]=0;mmTile(tx,ty)}
@@ -2629,12 +2629,12 @@ function joinAsClient(g){let p;try{p=new Peer(PEER_OPTS)}catch(e){netFail("Falha
    else if(d.t==="full")nextRoom()});
   c.on("close",()=>{if(g===NET.gen&&NET.mode==="client")netLost("A conexão com o servidor caiu. O jogo continua só com você.")})});
  p.on("error",e=>{if(g!==NET.gen)return;if(e&&e.type==="peer-unavailable"&&NET.tries<3){NET.tries++;setTimeout(()=>{if(g===NET.gen)goOnline(true)},800)}else if(NET.mode!=="client")netFail("Não foi possível entrar na sala ("+((e&&e.type)||"erro")+").")})}
-function compactP(p){const pk2=u=>u&&u.dead<=0?[u.t,u.x|0,u.y|0,u.fl?1:0]:0,s=pk2(p.su),s2=pk2(p.su2);return{s2,x:p.x|0,y:p.y|0,f:0,fl:p.fl?1:0,v:viewOf(p.fx,p.fy),iv:p.invis>0?1:0,h:Math.max(0,p.hp|0),mh:mhp(p),l:p.lv,c:p.col,n:p.nm,w:p.skin,g:bv(p,9),u:p.tool?TOOLS.indexOf(p.tool.k)+1:0,j:p.djB!==undefined?Math.round(p.djB*10)/10:-1,d:p.dead>0?1:0,a:p.aseq%100,k:[p.kk,p.kseq%100],s}}
+function compactP(p){const pk2=u=>u&&u.dead<=0?[u.t,u.x|0,u.y|0,u.fl?1:0]:0,s=pk2(p.su),s2=pk2(p.su2);return{s2,x:p.x|0,y:p.y|0,f:0,fl:p.fl?1:0,v:viewOf(p.fx,p.fy),iv:p.invis>0?1:0,h:Math.max(0,p.hp|0),mh:mhp(p),l:p.lv,c:p.col,n:p.nm,w:p.skin,g:bv(p,9),z:p.dsh>0?1:0,u:p.tool?TOOLS.indexOf(p.tool.k)+1:0,j:p.djB!==undefined?Math.round(p.djB*10)/10:-1,d:p.dead>0?1:0,a:p.aseq%100,k:[p.kk,p.kseq%100],s}}
 function readRemote(dt){const out=[];let host=null,ps=[];try{ps=NET.room.peers()}catch(e){}
  for(const pe of ps){if(pe.sameTab){NET.me=pe.peer;continue}const pr=pe.presence||{};if(pr.w&&typeof pr.w==="object")host=pe;
   if(Array.isArray(pr.pl))pr.pl.slice(0,4).forEach((q,i)=>{if(!q||typeof q!=="object")return;const key=pe.peer+i,o=NET.rs[key]||(NET.rs[key]={rx:+q.x||0,ry:+q.y||0,a:-1,k:-1,peer:pe.peer});
    const x=clamp(+q.x||0,0,MW*T),y=clamp(+q.y||0,0,MH*T);o.rx+=(x-o.rx)*Math.min(1,dt*14);o.ry+=(y-o.ry)*Math.min(1,dt*14);if(Math.hypot(x-o.rx,y-o.ry)>300){o.rx=x;o.ry=y}
-   const r={tool:TOOLS[(q.u|0)-1]?{k:TOOLS[(q.u|0)-1],t:TOOL_T-(time%TOOL_T)}:null,gb:clamp(+q.g||0,0,1.5),mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>-.9&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
+   const r={roll:q.z?1:0,tool:TOOLS[(q.u|0)-1]?{k:TOOLS[(q.u|0)-1],t:TOOL_T-(time%TOOL_T)}:null,gb:clamp(+q.g||0,0,1.5),mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>-.9&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
    for(const[key,src]of[["s",q.s],["s2",q.s2]])if(Array.isArray(src)){const t=clamp(src[0]|0,1,NF-1);r[key]={t,x:clamp(+src[1]||0,0,MW*T),y:clamp(+src[2]||0,0,MH*T),fl:!!src[3],rem:1}}
    if((q.a|0)!==o.a){if(o.a>=0){o.afT=.15;for(let k=-2;k<=2;k++)burst(r.x+(r.fl?-20:20),r.y-6+k*6,"#ffffff",3,.14)}o.a=q.a|0}
    o.afT=(o.afT||0)-dt;o.castT=(o.castT||0)-dt;r.af=Math.max(0,o.afT);r.cast=Math.max(0,o.castT);
@@ -3043,6 +3043,12 @@ function handSpr(c){return HANDS[c]||(HANDS[c]=mkS(14,10,g=>{const col=PCOL[c];g
 function hands(c,x,y,sc,m,num,al=1){if(!m)return;const g=sc*(.4+.6*m.k);
  for(const side of[-1,1]){const up=-side*m.s,hx=x+side*23*sc,hy=y-4*sc-(up+1)*6*sc;spr(handSpr(c),hx,hy,side>0,g,g,0,m.k*al);
   if(num&&up>.2){X.globalAlpha=m.k*al*Math.min(1,(up-.2)*2);txt(side<0?"6":"7",hx+ox,hy+oy-13*sc,"#ffe14a",22,"center");X.globalAlpha=1}}}
+/* dash em bola: o slime se encolhe, gira muito rápido e sai correndo, com rastro */
+const DASH_T=3;
+function ballDraw(o,skin,x,y){const dir=o.fl?-1:1,cy=y-15,a=time*32*dir,fx=o.fx||0,fy=o.fy||0,l=Math.hypot(fx,fy)||1;
+ const ball=(bx,by,ang,al)=>{const px=Math.round(bx+ox),py=Math.round(by-15+oy);X.save();X.translate(px,py);X.rotate(ang);X.translate(-px,-py);slimeDraw(o.c,skin,bx,by,o.fl,.88,1.12,0,al);X.restore()};
+ for(let i=3;i>0;i--)ball(x-fx/l*i*13,y-fy/l*i*13,a-i*1.3*dir,.3-i*.07);ball(x,y,a,o.ivs?.3:1);
+ X.save();X.strokeStyle="rgba(255,255,255,.75)";X.lineWidth=2;for(let i=0;i<3;i++){const s=a*1.3+i*2.09;X.beginPath();X.arc(Math.round(x+ox),Math.round(cy+oy),20,s,s+.9);X.stroke()}X.restore()}
 /* o herói é sempre slime; visuais com asas fazem ele flutuar; com festa na vila, ele dança */
 function drawHero(o){if(o.dead)return;const s=SLC[o.c],dj=o.djB!==undefined,skin=dj?DJ_SKIN():o.skin,cs=COS[skin],fy=o.y+12,lift=cs&&cs.fl?7+Math.sin(time*6+o.c)*2:0;let sx=1,sy=1,bob=0,fl=o.fl;
  const dance=(dj||party&&Math.hypot(o.x-cpX,o.y-cpY)<16*T)&&!o.mv;
@@ -3058,6 +3064,7 @@ function drawHero(o){if(o.dead)return;const s=SLC[o.c],dj=o.djB!==undefined,skin
  const fw=o.hit>0?.7:o.inv>0&&Math.sin(time*20)>0?.5:0;
  /* Asas de Anjo: aura dourada brilhando em volta; Cartola invisível: quase transparente */
  if(cs&&cs.aura){X.save();X.globalAlpha=.3+.15*Math.sin(time*4);X.strokeStyle="#fff4b0";X.lineWidth=2;X.beginPath();X.ellipse(Math.round(o.x+ox),Math.round(fy-14+oy),26+Math.sin(time*3)*3,30,0,0,6.283);X.stroke();X.restore();GL.push([o.x,fy-14,48,"255,240,170",.4]);if(R()<.25)burst(o.x+(R()-.5)*40,fy-10,"#fff4b0",2,.8,0,-40)}
+ if(o.roll>0)ballDraw(o,skin,o.x,fy-lift);else
  lean(o.x+bx,fy-lift+bob,m,()=>slimeDraw(o.c,skin,o.x+bx,fy-lift+bob,fl,sx,sy,fw,o.ivs?.3:1,dance?0:o.vw||0));hands(o.c,o.x+bx,fy-lift+bob,1,m,1,o.ivs?.3:1);
  buffFx(o,o.x,fy-lift,30,30,o.hs,o.shd,o.rt);
  if(o.tool)toolAnim(o.x,fy-lift,o.fl?-1:1,o.tool.k,o.tool.t,o.c);
@@ -3343,7 +3350,7 @@ function titleMenu(mi){const items=titleItems(),n=items.length+3;
 function onlineScreen(){win(80,200,480,250,"Jogar online · até 10 jogadores");closeBtn(534,203,()=>{state="title";netMsg=""});txt("Sala: “"+ROOM+"” · "+(SERVER_URL?"servidor dedicado":"quem entra primeiro vira o servidor"),VW/2,256,"#d8c8a0",17,"center");
  txt("Para uma sala separada, abra o link com #nomedasala no final.",VW/2,278,"#a89878",16,"center");menuList(onlineItems(),VW/2,330,menuSel,300);if(netMsg)txt(netMsg,VW/2,420,"#ff9ab8",16,"center")}
 function controlsScreen(){win(30,124,580,350,"Controles");const CB=()=>closeBtn(584,127,()=>{state="title"});
- const L=[["Mover","WASD / setas","Analógico / direcional"],["Golpe e magia","automáticos","automáticos"],["Agir: interagir, quebrar parede","Espaço ou F","A"],["Dash · segure para correr","Ctrl","B"],["Magia de cura","H","Y"],["Trocar visual (e poder)","Q / E","LB / LT"],["Invocação 1 · Invocação 2","C · Z","RT · RB"],["Habilidades e visuais","K ou Tab","Select"],["Menu e salvar","Esc","Start"],["Dançar por 16 tempos","P","—"],["Mochila","B","R3"],["Entrar como jogador 2 a 4","—","Start no controle novo"]];
+ const L=[["Mover","WASD / setas","Analógico / direcional"],["Golpe e magia","automáticos","automáticos"],["Agir: interagir, quebrar parede","Espaço ou F","A"],["Dash em bola · segure para correr","Ctrl","B"],["Magia de cura","H","Y"],["Trocar visual (e poder)","Q / E","LB / LT"],["Invocação 1 · Invocação 2","C · Z","RT · RB"],["Habilidades e visuais","K ou Tab","Select"],["Menu e salvar","Esc","Start"],["Dançar por 16 tempos","P","—"],["Mochila","B","R3"],["Entrar como jogador 2 a 4","—","Start no controle novo"]];
  txt("Ação",50,170,"#d8c8a0",17);txt("Teclado",350,170,"#d8c8a0",17);txt("Controle Xbox",460,170,"#d8c8a0",17);
  L.forEach((r,i)=>{const y=194+i*22;txt(r[0],50,y,"#ffffff",18);txt(r[1],350,y,"#ffe7a0",18);txt(r[2],460,y,"#ffe7a0",18)});
  txt("ENTER / A / clique para voltar",VW/2,464,"#a89878",17,"center");HIT.push({x:0,y:0,w:VW,h:VH,fn:()=>{state="title"}});CB()}
@@ -3536,8 +3543,8 @@ function draw(){HIT=hitArr();X.setTransform(Q,0,0,Q,0,0);X.imageSmoothingEnabled
  for(const p of plants){if(Math.abs(p.x-camx-VW/2)>VW||Math.abs(p.y-camy-VH/2)>VH)continue;const sw=Math.sin(time*2+p.x)*.06;spr(HERB,p.x,p.y+8,0,1+sw,1);if(ZONES[zoneOfPx(p.x,p.y)].out)LT.push([p.x,p.y,50,.35]);GL.push([p.x,p.y,18,"120,255,120",.18+.08*Math.sin(time*3+p.x)])}
  const vis=o=>Math.abs(o.x-camx-VW/2)<VW/2+100&&Math.abs(o.y-camy-VH/2)<VH/2+120,ents=[];
  for(const m of mons)if(vis(m))ents.push([m.y,0,m]);
- for(const p of PL){ents.push([p.y,1,{x:p.x,y:p.y,f:0,fl:p.fl,c:p.col,mv:p.mv,eat:p.eatT,hit:p.hit,inv:p.inv,cast:p.cast,af:p.af,fx:p.fx,fy:p.fy,vw:viewOf(p.fx,p.fy),ivs:p.invis>0,hs:p.haste>0,shd:p.shield>0,rt:p.root>0,dead:p.dead>0,tool:p.tool,tag:p.nm||"J"+(p.slot+1),h:p.hp,mh:mhp(p),skin:p.skin,djB:p.djB}]);if(p.su&&p.su.dead<=0)ents.push([p.su.y,2,p.su,p.col]);if(p.su2&&p.su2.dead<=0)ents.push([p.su2.y,2,p.su2,p.col])}
- for(const r of NET.remote){ents.push([r.y,1,{x:r.x,y:r.y,f:r.f,fl:r.fl,c:r.c,mv:r.mv,djB:r.djB,tool:r.tool,eat:0,hit:0,inv:0,cast:r.cast||0,af:r.af||0,fx:r.fl?-1:1,fy:0,vw:r.vw||0,ivs:r.invis,dead:r.dead,tag:r.n||PNAME[r.c],h:r.h,mh:r.mh,skin:r.w}]);if(r.s)ents.push([r.s.y,2,r.s,r.c]);if(r.s2)ents.push([r.s2.y,2,r.s2,r.c])}
+ for(const p of PL){ents.push([p.y,1,{x:p.x,y:p.y,f:0,fl:p.fl,c:p.col,mv:p.mv,eat:p.eatT,hit:p.hit,inv:p.inv,cast:p.cast,af:p.af,fx:p.fx,fy:p.fy,vw:viewOf(p.fx,p.fy),ivs:p.invis>0,hs:p.haste>0,shd:p.shield>0,rt:p.root>0,dead:p.dead>0,tool:p.tool,roll:p.dsh,tag:p.nm||"J"+(p.slot+1),h:p.hp,mh:mhp(p),skin:p.skin,djB:p.djB}]);if(p.su&&p.su.dead<=0)ents.push([p.su.y,2,p.su,p.col]);if(p.su2&&p.su2.dead<=0)ents.push([p.su2.y,2,p.su2,p.col])}
+ for(const r of NET.remote){ents.push([r.y,1,{x:r.x,y:r.y,f:r.f,fl:r.fl,c:r.c,mv:r.mv,djB:r.djB,tool:r.tool,roll:r.roll,eat:0,hit:0,inv:0,cast:r.cast||0,af:r.af||0,fx:r.fl?-1:1,fy:0,vw:r.vw||0,ivs:r.invis,dead:r.dead,tag:r.n||PNAME[r.c],h:r.h,mh:r.mh,skin:r.w}]);if(r.s)ents.push([r.s.y,2,r.s,r.c]);if(r.s2)ents.push([r.s2.y,2,r.s2,r.c])}
  for(const v of villagers)if(vis(v))ents.push([v.y,3,v]);for(const v of FARMERS)if(vis(v))ents.push([v.y,3,v]);if(vis(elder))ents.push([elder.y,4,elder]);
  ents.sort((a,b)=>a[0]-b[0]);
  for(const e of ents){if(e[1]===0)drawMon(e[2]);else if(e[1]===1)drawHero(e[2]);else if(e[1]===2)drawSum(e[2],e[3]);else if(e[1]===3)drawVillager(e[2]);else drawElder()}
