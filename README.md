@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.25.0
+
+- **Buffs das frutas** (personagem e invocações), até 3 ao mesmo tempo, com ícones e tempo.
+- **Cozinha** ao lado da praça: sucos (3 frutas iguais), comidas (2 + 2) e receitas secretas (3 frutas diferentes).
+
 ## Novidades da v3.24.0
 
 - **Upgrade Fazendas** no cristal (10 níveis, um por fruta; exige personagem com nível 10× o do upgrade).

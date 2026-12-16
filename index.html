@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.24.0";
+const VERSION="v3.25.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1262,9 +1262,9 @@ function resetWorld(w){ctKey=-1;cityTiles=null;Object.assign(G,{tod:60,ws:Array(
  genWorld();setPhase(1);/* chefes renascem: ao carregar, todos estão no lugar */G.vhp=vmax();G.wact=0}
 function applySecrets(mask){secrets.forEach((s,i)=>{if(mask&(1<<i)){if(s.wx>=0)map[s.wy][s.wx]=0;map[s.y][s.x]=12}})}
 /* ===== Perfis e salvamento ===== */
-const PF=["vn","tv","lv","xp","own","sp","sk","ct","sum","sum2","sec","reg","res","nm","col","slv","sxp","cos","skin","qi","qa","mp","bag","fq"];
+const PF=["vn","tv","lv","xp","own","sp","sk","ct","sum","sum2","sec","reg","res","nm","col","slv","sxp","cos","skin","qi","qa","mp","bag","fq","food","rec"];
 const cleanName=s=>String(s||"").replace(/[^\p{L}\p{N} '-]/gu,"").replace(/^\s+/,"").slice(0,12);
-function newProf(){const own=Array(NF).fill(0);own[0]=1;return{vn:"",tv:2,lv:1,xp:0,own,sp:1,sk:Array(NSK).fill(0),ct:[0,0,0,0],form:0,sum:-1,sum2:-1,sec:0,reg:0,res:0,nm:"",col:0,slv:Array(NF).fill(1),sxp:Array(NF).fill(0),cos:Array(NSKIN).fill(0),skin:-1,qi:0,qa:0,mp:MAPV,bag:cropBag(),fq:0}}
+function newProf(){const own=Array(NF).fill(0);own[0]=1;return{vn:"",tv:2,lv:1,xp:0,own,sp:1,sk:Array(NSK).fill(0),ct:[0,0,0,0],form:0,sum:-1,sum2:-1,sec:0,reg:0,res:0,nm:"",col:0,slv:Array(NF).fill(1),sxp:Array(NF).fill(0),cos:Array(NSKIN).fill(0),skin:-1,qi:0,qa:0,mp:MAPV,bag:cropBag(),fq:0,food:{},rec:[]}}
 /* visual liberado: os de monstro vêm de devorar aquele monstro; os especiais vêm de baús e chefes */
 const cosOwned=(p,i)=>i>=0&&i<NSKIN&&(COS[i].t?!!p.own[COS[i].t]:!!p.cos[i]);
 function fixProf(o){const p=newProf();if(!o||typeof o!=="object")return p;p.lv=clamp(o.lv|0,1,MAXLV);p.xp=p.lv>=MAXLV?0:Math.max(0,+o.xp||0);
@@ -1276,7 +1276,7 @@ function fixProf(o){const p=newProf();if(!o||typeof o!=="object")return p;p.lv=c
  const s=o.sum|0,s2=o.sum2|0;p.sum=s>=1&&s<NF&&p.own[s]?s:-1;p.sum2=s2>=1&&s2<NF&&p.own[s2]&&s2!==p.sum?s2:-1;p.sec=o.sec|0;p.reg=o.reg?1:0;
  p.res=(o.res|0)&127;if(o.imm)p.res|=1<<EV;for(let i=1;i<NF;i++)if(p.own[i]&&EL_OF[i]!==undefined)p.res|=1<<EL_OF[i];
  p.nm=cleanName(o.nm).trim();p.vn=String(o.vn||"").replace(/[^\p{L}\p{N} '-]/gu,"").slice(0,16).trim();p.col=clamp(o.col|0,0,NCOL-1);
- p.bag=cropBag(o.bag);p.fq=clamp(o.fq|0,0,FQ.length);p.qi=clamp(o.qi|0,0,NQ);p.qa=p.qi>=NQ?0:clamp(o.qa|0,0,2);
+ p.food=fixFood(o.food);p.rec=fixRec(o.rec);p.bag=cropBag(o.bag);p.fq=clamp(o.fq|0,0,FQ.length);p.qi=clamp(o.qi|0,0,NQ);p.qa=p.qi>=NQ?0:clamp(o.qa|0,0,2);
  /* mapa novo (v3.6): baús e missões recomeçam, porque os lugares mudaram */
  if((o.mp|0)!==MAPV){p.sec=0;p.qi=0;p.qa=0}
  if(Array.isArray(o.slv))o.slv.forEach((v,i)=>{if(i<NF)p.slv[i]=clamp(v|0,1,p.lv)});if(Array.isArray(o.sxp))o.sxp.forEach((v,i)=>{if(i<NF)p.sxp[i]=Math.max(0,+v||0)});
@@ -1339,7 +1339,7 @@ function spawnPoint(){return[cpX-60,cpY+50]}
 /* pontos colocados na habilidade (0 até o máximo dela) */
 const S=(p,k)=>p.sk?p.sk[SKI[k]]|0:0;
 /* subir de nível aumenta a vida e o dano; o mesmo vale para as invocações */
-const mhp=p=>Math.round((30+p.lv*8)*(1+.03*S(p,"def1")+.06*S(p,"def4")+.015*S(p,"def9")));
+const mhp=p=>Math.round((1+.2*bv(p,1))*(30+p.lv*8)*(1+.03*S(p,"def1")+.06*S(p,"def4")+.015*S(p,"def9")));
 const needLv=l=>l>=MAXLV?Infinity:20*xpOfLv(l),need=p=>needLv(p.lv);
 /* nome do botão conforme o aparelho: teclado, controle ou celular */
 const KN={act:["Espaço","A","AGIR"],dash:["Ctrl","B","DASH"],heal:["H","Y","CURA"],skill:["R","X","—"],tree:["K","Select","ÁRVORE"],form:["Q/E","LB/LT","as setas da roda"],sum1:["C","RT","as setas"],sum2:["Z","RB","as setas"]};
@@ -1348,16 +1348,16 @@ const kn=(p,a)=>KN[a][MODE==="cel"&&p.src.kb?2:p.src.pad>=0?1:0];
 const SLIME0={fs:1,fd:1,k:null,sk:"Magias aleatórias"};
 const cosOf=p=>p.skin>=0&&cosOwned(p,p.skin)?COS[p.skin]:SLIME0;
 const formBonus=p=>(p.skin>=0?1+.07*S(p,"atk5"):1);
-const dmg=p=>(8+p.lv*2.5)*(1+.06*S(p,"atk2")+.08*S(p,"atk7")+.015*S(p,"atk9"))*formBonus(p)*(p.rally>0?1.4:1);
-const mdmg=p=>(4+p.lv*1.6)*cosOf(p).fd*(1+.05*S(p,"atk1"))*formBonus(p)*(p.rally>0?1.4:1);
+const dmg=p=>(8+p.lv*2.5)*(1+.06*S(p,"atk2")+.08*S(p,"atk7")+.015*S(p,"atk9"))*formBonus(p)*(p.rally>0?1.4:1)*(1+.15*bv(p,4));
+const mdmg=p=>(4+p.lv*1.6)*cosOf(p).fd*(1+.05*S(p,"atk1"))*formBonus(p)*(p.rally>0?1.4:1)*(1+.15*bv(p,4));
 const critC=p=>.04*(S(p,"atk3")+S(p,"atk6"));
 /* invocação no nível dela: a vida cresce como o dano dos monstros e o dano cresce como a vida deles */
 /* v3.7: força de cada invocação e de cada skin, calibrada por simulação para todas serem boas escolhas */
 /* ordem de força das skins (da que mais venceu para a que menos venceu), medida por simulação */
 let SKRANK=[];
 const SUMF={1:1.414,2:1.513,3:1.11,4:0.979,5:0.862,6:1.575,7:1.782,8:1.491,9:0.932,10:1.06,11:0.965,12:0.772,13:0.599,14:0.748,15:0.881,16:1.118,17:0.59,18:0.572,19:0.769,20:0.823,21:0.808,22:0.785,23:0.657,24:0.686,25:0.945,26:0.979,27:0.793,28:1.158,29:0.973,30:0.868,31:0.754,32:0.981,33:0.913,34:0.745},SKPW={0:0.422,1:1.441,2:0.701,3:1.603,4:0.927,5:1.089,6:1.389,7:0.955,8:1.46,9:0.762,10:0.653,11:1.079,12:0.709,13:0.788,14:0.852,15:1.288,16:0.474,17:0.758,18:0.798,19:0.733,20:0.836,21:0.681,22:0.801,23:0.736,24:1.38,25:0.936,26:0.5,27:0.664,28:0.731,29:0.7,31:0.443,32:1.705,33:0.622,34:1.32,35:0.708,36:1.043,37:0.675,38:0.7,39:1.168,40:1.07,41:1.465,42:2.118,43:1.792,44:2.8,45:0.675,46:1.312,47:1.095,48:2.8,49:1.463,50:1.295,51:1.31,52:0.895,53:1.82,54:1.188,55:0.789,56:1.037,57:1.18,58:1.132,59:0.7,60:0.9,61:0.82,62:1.083,63:0.699,64:0.641,65:0.973,66:0.757,67:1.055,68:0.7,69:0.726,70:1.1,71:1.104,72:0.782,73:0.7,74:1.081,75:0.763,76:0.905};
-const sumHP=(p,t)=>{const l=p.slv[t];return Math.round(MT[t].hp*1.2*gL(l)/gL(LOLD(t))*(1+.15*S(p,"sum1")+.2*S(p,"sum5")+.02*S(p,"sum9"))*Math.sqrt(SUMF[t]||1))};
-const sumDM=(p,t)=>{const l=p.slv[t];return(SUMF[t]||1)*MT[t].dm*1.1*fL(l)/fL(LOLD(t))*(1+.1*S(p,"sum2")+.14*S(p,"sum6"))*(1+.25*S(p,"sum8"))*(1+.02*S(p,"sum9"))*(p.rally>0?1.4:1)};
+const sumHP=(p,t)=>{const l=p.slv[t];return Math.round((1+.2*bv(p,1))*(1+.25*bv(p,10))*MT[t].hp*1.2*gL(l)/gL(LOLD(t))*(1+.15*S(p,"sum1")+.2*S(p,"sum5")+.02*S(p,"sum9"))*Math.sqrt(SUMF[t]||1))};
+const sumDM=(p,t)=>{const l=p.slv[t];return(SUMF[t]||1)*MT[t].dm*1.1*fL(l)/fL(LOLD(t))*(1+.1*S(p,"sum2")+.14*S(p,"sum6"))*(1+.25*S(p,"sum8"))*(1+.02*S(p,"sum9"))*(p.rally>0?1.4:1)*(1+.15*bv(p,4))*(1+.25*bv(p,10))};
 const healCD=p=>6*(1-.1*S(p,"mag2"));
 const cosList=p=>{const a=[-1];for(let i=0;i<NSKIN;i++)if(cosOwned(p,i))a.push(i);return a};
 const sumList=p=>{const a=[-1];for(let i=1;i<NF;i++)if(p.own[i])a.push(i);return a};
@@ -1371,7 +1371,7 @@ const knock=(m,dx,dy)=>{if(NET.mode!=="client"&&!MT[m.t].boss)mv(m,dx,dy)};
 function applyEff(m,e){const b=MT[m.t].boss||m.boss2||m.zb||m.vb;if(b&&(e===1||e===4)){if((m.ten||0)>time)return;m.ten=time+3}
  if(e===1)m.web=b?.8:2.5;else if(e===2)m.slow=b?1.5:3;else if(e===3){if(mElem(m)!==EV)m.pz=2}else if(e===4)m.web=b?.3:1.2}
 /* ===== Dano ===== */
-function hurt(m,d,eff,el,src,crit){if(m.gone)return;if(!src&&G.ch>=2&&cityThreat(m))m.ck=1;
+function hurt(m,d,eff,el,src,crit){if(m.gone)return;if(src)m.gb=bv(src.ow||src,9);if(!src&&G.ch>=2&&cityThreat(m))m.ck=1;
  if(el!==undefined&&el!==null&&el===mElem(m)){if(m.imT<=0){m.imT=.7;num(m.x,m.y-34,"IMUNE","#c8d0e0")}if(eff&&eff!==3)applyEff(m,eff);if(NET.mode==="client"&&eff)netHit(m.id,0,eff===3?0:eff);return}
  if(src&&src.sk&&MT[m.t].boss)d*=1+.1*S(src,"atk8");
  if(m.shield>0&&NET.mode!=="client")d*=.6;
@@ -1389,7 +1389,7 @@ function kill(m){if(m.gone)return;m.gone=1;const i=mons.indexOf(m);if(i>=0)mons.
  else if(MT[m.t].boss&&!MT[m.t].friend&&!m.minion)(G.brq||(G.brq=[])).push({t:m.t,x:m.hx,y:m.hy,at:time+BOSS_RESPAWN_S});
  const ek=m.vb?20:m.zb?8:m.elite?1:0;if(m.vb){showBanner("VENDAVAL DERROTADO!");say("Você venceu o Dragão do Vendaval, o chefe final! Ele volta em 5 minutos para quem quiser enfrentá-lo de novo.");shake=16}else if(m.zb)say("Chefe derrotado: "+MT[m.t].n+"! Ele volta em 5 minutos.");
  NET.kills.push([++NET.kseq,m.t,m.x|0,m.y|0,ek,m.lv,m.ck?1:0]);if(NET.kills.length>14)NET.kills.shift();
- G.cr+=Math.round(goldOf(m.t,m.lv,ek)*GOLD_M[cl("house")]);if(m.t===QUEEN){G.mb=1}if(m.t===LORD){G.ld=1;if(G.ch===2&&G.wave>=5)G.ch=3}
+ G.cr+=Math.round(goldOf(m.t,m.lv,ek)*GOLD_M[cl("house")]*(1+.2*(m.gb||0)));if(m.t===QUEEN){G.mb=1}if(m.t===LORD){G.ld=1;if(G.ch===2&&G.wave>=5)G.ch=3}
  onKill(m.t,m.x,m.y,ek,m.lv,ek,m.ck)}
 /* ck: abatido pela cidade (defensores, torres, armadilhas): conta como kill de quem está jogando, esteja onde estiver */
 function onKill(t,x,y,el,lv,ek,ck){sfx("kill");voice(t,"die",x,y);dropCoins(x,y,Math.round(goldOf(t,lv,el)*GOLD_M[cl("house")]));for(let i=0;i<14;i++)burst(x,y-6,pk(["#d8d0c0","#8a8090","#5a5060"]),4,.6,(R()-.5)*140,-R()*120,null,260);
@@ -1414,7 +1414,7 @@ function sumGain(p,x){sumGain1(p,x,"sum","su");if(p.sum2!==p.sum)sumGain1(p,x,"s
 function sumGain1(p,x,K,E){const t=p[K];if(t<1||!p.own[t])return;if(p.slv[t]>=p.lv||p.slv[t]>=MAXLV){p.sxp[t]=0;return}p.sxp[t]+=x;let up=0;const n0=sumAbilN(t,p.slv[t]);
  while(p.slv[t]<p.lv&&p.sxp[t]>=needLv(p.slv[t])){p.sxp[t]-=needLv(p.slv[t]);p.slv[t]++;up=1}
  if(up){const s=p[E];if(s&&s.t===t){const r=s.hp/s.mhp;s.mhp=sumHP(p,t);s.hp=s.dead>0?s.hp:Math.max(s.hp,s.mhp*r);pillars.push({x:s.x,y:s.y,t:1.2,m:1.2,tg:s,txt:"NÍVEL "+p.slv[t]})}sfx("newform");const n1=sumAbilN(t,p.slv[t]);say(MT[t].n+" de "+pn(p).replace("Você","você")+" subiu para o nível "+p.slv[t]+(n1>n0&&AB[t]?" e aprendeu “"+AB[t][n1-1].n+"”!":"!"));saveDirty=1}}
-function gain(p,x){sumGain(p,x);if(p.lv>=MAXLV){p.xp=0;return}p.xp+=x;while(p.lv<MAXLV&&p.xp>=need(p)){p.xp-=need(p);const h0=mhp(p),d0=dmg(p);p.lv++;p.sp++;p.hp=mhp(p);sfx("lvl");pillars.push({x:p.x,y:p.y,t:1.4,m:1.4,tg:p});
+function gain(p,x){x=Math.round(x*(1+.2*bv(p,7)));sumGain(p,x);if(p.lv>=MAXLV){p.xp=0;return}p.xp+=x;while(p.lv<MAXLV&&p.xp>=need(p)){p.xp-=need(p);const h0=mhp(p),d0=dmg(p);p.lv++;p.sp++;p.hp=mhp(p);sfx("lvl");pillars.push({x:p.x,y:p.y,t:1.4,m:1.4,tg:p});
  say(pn(p)+" chegou ao nível "+p.lv+(p.lv>=MAXLV?" (MÁXIMO)":"")+"! Vida +"+(mhp(p)-h0)+", dano +"+(dmg(p)-d0).toFixed(1)+" · +1 ponto de habilidade ["+kn(p,"tree")+"]");saveDirty=1}if(p.lv>=MAXLV)p.xp=0}
 /* ===== Fazendas de erva curativa (fora da muralha) e cristais que valem ouro (v3.12) ===== */
 let FARMS=[],FARMERS=[],MINES=[],MCRY=[],FREG=[];const CC=new Map(),CRY_RESP=300,CRY_GOLD=50;
@@ -1501,15 +1501,61 @@ function chestMove(p,dir){let moved=0;for(let i=0;i<NCROP;i++){const from=dir>0?
 /* pedidos vindos de quem não hospeda */
 function farmNet(d,ef){if(ef===92){G.cr+=d;return}if(ef===95){plotApply(d/10|0,d%10);return}const i=d/400|0,n=d%400;if(i>=NCROP)return;G.bau[i]=clamp(G.bau[i]+(ef===94?n:-n),0,999)}
 let bagOwner=null;
-function eat(p,i){if(p.bag[i]<=0||p.dead>0)return;if(i!==0){say("O efeito das frutas chega na próxima atualização. Guarde as suas!");sfx("hurt");return}
- if(p.hp>=mhp(p)&&!fqIs(p,"eat")){say("Sua vida já está cheia.");return}p.bag[0]--;const g=Math.round(mhp(p)*.3);p.hp=Math.min(mhp(p),p.hp+g);num(p.x,p.y-30,"+"+g,"#7aff7a");sfx("devour");saveDirty=1;fqDo(p,"eat")}
-function bagItems(){const p=bagOwner,a=[];CROPS.forEach((c,i)=>{if(p.bag[i])a.push({t:(i?c.n:"Comer "+c.n)+" × "+p.bag[i],act:()=>eat(p,i)})});a.push({t:"Fechar",act:()=>{state="play"}});return a}
 function chestItems(){const p=bagOwner,sum=a=>a.reduce((s,n)=>s+n,0);return[{t:"Guardar tudo da mochila ("+sum(p.bag)+")",act:()=>chestMove(p,1)},{t:"Pegar tudo do Baú ("+sum(G.bau)+")",act:()=>chestMove(p,-1)},{t:"Fechar",act:()=>{state="play"}}]}
-function farmScreen(){const chest=state==="chest",items=chest?chestItems():bagItems(),h=items.length*30+(chest?150:64),y=Math.max(8,(VH-h)/2);
- win(150,y,340,h,chest?"Baú":"Mochila");closeBtn(464,y+3,()=>{state="play"});menuSel=Math.min(menuSel,items.length-1);
- if(items.length*30+64>VH-16){const top=clamp(menuSel-6,0,items.length-12);menuList(items.slice(top,top+12),VW/2,y+48,menuSel-top,300);return}
- menuList(items,VW/2,y+48,menuSel,300);
- if(chest){const L=CROPS.map((c,i)=>G.bau[i]?c.n+" "+G.bau[i]:"").filter(Boolean),yy=y+48+items.length*30;txt("No Baú:",VW/2,yy,"#ffe7a0",17,"center");
+/* ===== Buffs, sucos e comidas ===== */
+const BUFF_TXT=["cura 30%","vida máx. +20%","velocidade +15%","regenera 2%/s","dano +15%","dano recebido -15%","escudo de 30%","XP +20%","magias 20% mais rápidas","ouro +20%","invocações +25%"];
+const bv=(p,i)=>{const b=p&&p.buff&&p.buff.find(b=>b.f===i);return b?b.pow:0};/* força do buff (0 = sem) */
+const RECIPES={"4-5":"Salada tropical","1-9":"Torta de maçã","2-3":"Doce de cajá","4-7":"Vitamina de cacau","8-10":"Creme de açaí","3-6":"Refresco de verão"};
+const SECRETS={"1-3-4":"Banquete do herói","2-5-6":"Prato da muralha","7-8-10":"Néctar arcano","4-9-10":"Ceia do rei","1-2-3":"Tigela do pomar"};
+const foodIds=k=>k.slice(1).split("-").map(Number);
+function foodName(k){const a=foodIds(k),id=a.join("-");return k[0]==="j"?"Suco de "+CROPS[a[0]].n:k[0]==="s"?SECRETS[id]:RECIPES[id]||"Comida de "+CROPS[a[0]].n+" e "+CROPS[a[1]].n}
+const DUR={f:60,j:180,c:300,s:300};
+function foodOk(k){if(!/^(j\d+|c\d+-\d+|s\d+-\d+-\d+)$/.test(k))return false;const a=foodIds(k);return a.every(i=>i>0&&i<NCROP)&&(k[0]!=="s"||!!SECRETS[a.join("-")])}
+const fixFood=o=>{const f={};if(o&&typeof o==="object")for(const k in o)if(foodOk(k)&&(o[k]|0)>0)f[k]=Math.min(99,o[k]|0);return f};
+const fixRec=a=>Array.isArray(a)?a.map(String).filter(foodOk):[];
+/* vida máxima mudou: mantém a proporção do personagem e das invocações */
+function buffSync(p){p.hp=Math.min(p.hp,mhp(p));for(const s of[p.su,p.su2])if(s&&s.dead<=0){const r=s.hp/s.mhp;s.mhp=sumHP(p,s.t);s.hp=s.mhp*r}}
+function addBuff(p,f,dur,pow=1){p.buff=p.buff||[];let b=p.buff.find(b=>b.f===f);
+ if(b){b.t=Math.max(b.t,dur);b.pow=Math.max(b.pow,pow)}else{if(p.buff.length>=3)p.buff.splice(p.buff.indexOf(p.buff.reduce((a,c)=>c.t<a.t?c:a)),1);p.buff.push(b={f,t:dur,pow})}
+ const r=p.hp/mhp(p);buffSync(p);if(f===1)p.hp=Math.min(mhp(p),r*mhp(p));
+ if(f===6){p.ward=.3*b.pow*mhp(p);for(const s of[p.su,p.su2])if(s&&s.dead<=0)s.ward=.3*b.pow*s.mhp}}
+function buffTick(p,dt){if(!p.buff||!p.buff.length)return;for(const b of p.buff)b.t-=dt;
+ if(p.buff.some(b=>b.t<=0)){p.buff=p.buff.filter(b=>b.t>0);if(!bv(p,6)){p.ward=0;for(const s of[p.su,p.su2])if(s)s.ward=0}buffSync(p)}
+ const rg=.02*bv(p,3)*dt;if(rg)for(const e of[p,p.su,p.su2])if(e&&e.dead<=0){const m=e===p?mhp(p):e.mhp;e.hp=Math.min(m,e.hp+m*rg)}}
+/* absorve dano no escudo da melancia */
+const warded=(e,d)=>{if(!(e.ward>0))return d;const a=Math.min(e.ward,d);e.ward-=a;return d-a};
+function useFood(p,k){if(!(p.food[k]>0)||p.dead>0)return;if(!--p.food[k])delete p.food[k];for(const f of foodIds(k))addBuff(p,f,DUR[k[0]]);
+ say(foodName(k)+": "+foodIds(k).map(i=>BUFF_TXT[i]).join(", ")+".");num(p.x,p.y-34,foodName(k),"#ffe7a0");sfx("lvl");saveDirty=1}
+/* cozinha: marque 1 fruta (suco: 3 iguais), 2 (comida: 2 de cada) ou 3 (receita secreta: 1 de cada) */
+let cookSel=[];
+const kitchenPos=()=>({x:cpX-3*T,y:cpY-4*T});
+const nearKitchen=p=>{const c=kitchenPos();return Math.hypot(p.x-c.x,p.y-c.y)<44};
+function cook(p){const a=cookSel.slice().sort((x,y)=>x-y),n=a.length;if(!n){say("Marque de 1 a 3 frutas.");sfx("hurt");return}
+ const need=[0,3,2,1][n],k="0jcs"[n]+a.join("-");
+ if(n===3&&!SECRETS[a.join("-")]){say("Essas três frutas não combinam… nada foi gasto.");sfx("hurt");return}
+ if(a.some(i=>p.bag[i]<need)){say("Faltam frutas: são "+need+" de cada.");sfx("hurt");return}
+ for(const i of a)p.bag[i]-=need;p.food[k]=Math.min(99,(p.food[k]||0)+1);cookSel=[];
+ const novo=(n===3||RECIPES[a.join("-")])&&!p.rec.includes(k);if(novo){p.rec.push(k);showBanner("RECEITA DESCOBERTA!")}
+ say("Pronto: "+foodName(k)+". Está na mochila.");sfx("chest");saveDirty=1;fqDo(p,n===1?"juice":"cook")}
+function cookItems(){const p=bagOwner,a=[];for(let i=1;i<NCROP;i++)if(p.bag[i]){const on=cookSel.includes(i);a.push({t:(on?"[x] ":"[ ] ")+CROPS[i].n+" × "+p.bag[i],act:()=>{if(on)cookSel.splice(cookSel.indexOf(i),1);else if(cookSel.length<3)cookSel.push(i)}})}
+ const n=cookSel.length;a.push({t:n===1?"Fazer suco (usa 3)":n===2?"Cozinhar (usa 2 de cada)":n===3?"Tentar receita secreta":a.length?"Marque de 1 a 3 frutas":"Você não tem frutas",act:()=>cook(p)},{t:"Fechar",act:()=>{state="play"}});return a}
+function bagItems(){const p=bagOwner,a=[];CROPS.forEach((c,i)=>{if(p.bag[i])a.push({t:"Comer "+c.n+" × "+p.bag[i]+" · "+BUFF_TXT[i],act:()=>eat(p,i)})});
+ for(const k in p.food)a.push({t:foodName(k)+" × "+p.food[k],act:()=>useFood(p,k)});a.push({t:"Fechar",act:()=>{state="play"}});return a}
+function eat(p,i){if(p.bag[i]<=0||p.dead>0)return;
+ if(i===0){if(p.hp>=mhp(p)&&!fqIs(p,"eat")){say("Sua vida já está cheia.");return}p.bag[0]--;const g=Math.round(mhp(p)*.3);p.hp=Math.min(mhp(p),p.hp+g);num(p.x,p.y-30,"+"+g,"#7aff7a")}
+ else{p.bag[i]--;addBuff(p,i,DUR.f);num(p.x,p.y-34,BUFF_TXT[i],CROPS[i].c)}sfx("devour");saveDirty=1;fqDo(p,"eat")}
+/* ícones dos buffs com o tempo restante */
+function buffHud(p,x,y){(p.buff||[]).forEach((b,i)=>{const bx=x+i*62;rr(bx,y,58,22,5);X.fillStyle="rgba(16,12,10,.85)";X.fill();X.strokeStyle=CROPS[b.f].c;X.lineWidth=1.5;X.stroke();
+  X.fillStyle=CROPS[b.f].c;X.beginPath();X.arc(bx+11,y+11,6,0,6.283);X.fill();X.fillStyle="#fff";X.fillRect(bx+8,y+7,2,2);txt(mmss(b.t),bx+37,y+16,"#ffffff",15,"center")})}
+function kitchenDraw(){const c=kitchenPos();shadow(c.x,c.y+9,20);blk(c.x-19,c.y-6,38,6,"#a86a30");blk(c.x-19,c.y-6,38,2,"#c8904a");blk(c.x-16,c.y,4,10,"#6a4020");blk(c.x+12,c.y,4,10,"#6a4020");
+ blk(c.x-12,c.y-16,16,10,"#3a3a44");blk(c.x-13,c.y-18,18,3,"#6a6a74");smoke(c.x-5,c.y-20);blk(c.x+8,c.y-14,7,8,"#ff9a50");blk(c.x+11,c.y-18,2,5,"#d8dce6");txt("Cozinha",c.x+ox,c.y+oy-26,"#ffe7a0",14,"center")}
+/* janelas de mochila, Baú e cozinha (lista com rolagem) */
+function farmScreen(){const chest=state==="chest",items=chest?chestItems():state==="cook"?cookItems():bagItems();menuSel=clamp(menuSel,0,items.length-1);
+ const vis=Math.min(items.length,11),top=clamp(menuSel-5,0,items.length-vis),h=vis*30+(chest?150:64),y=Math.max(8,(VH-h)/2);
+ win(130,y,380,h,chest?"Baú":state==="cook"?"Cozinha e sucos":"Mochila");closeBtn(484,y+3,()=>{state="play"});
+ for(let k=0;k<vis;k++){const i=top+k,it=items[i],yy=y+48+k*30,s=i===menuSel;HIT.push({x:145,y:yy-20,w:350,h:26,fn:()=>{menuSel=i;it.act()},hov:()=>{if(vis===items.length)menuSel=i}});
+  rr(145,yy-20,350,26,5);X.fillStyle=s?"rgba(170,130,60,.45)":"rgba(30,24,18,.75)";X.fill();X.strokeStyle=s?"#ffe14a":"#6a5a40";X.lineWidth=1;X.stroke();txt(it.t,VW/2,yy-1,s?"#ffffff":"#d8c8a0",18,"center")}
+ if(chest){const L=CROPS.map((c,i)=>G.bau[i]?c.n+" "+G.bau[i]:"").filter(Boolean),yy=y+48+vis*30;txt("No Baú:",VW/2,yy,"#ffe7a0",17,"center");
   if(!L.length)txt("vazio",VW/2,yy+20,"#a89878",16,"center");for(let k=0;k<L.length;k+=3)txt(L.slice(k,k+3).join(" · "),VW/2,yy+20+k/3*17,"#e8dcc0",15,"center")}}
 /* desenho dos canteiros por fase: terra, semente, broto, planta e maduro */
 function cropDraw(i,q,x,y){const c=CROPS[i];X.fillStyle="#000";blk(x-12,y-3,24,9,q.w?"#3a2210":"#7a5230");blk(x-12,y-3,24,2,q.w?"#53321a":"#96683e");
@@ -1527,9 +1573,9 @@ function farmDraw(){for(const f of FARMS){const x=f.x*T,y=f.y*T;if(Math.abs(x-ca
   if(open)f.plots.forEach((o,j)=>cropDraw(f.i,G.fz[f.i][j],o.x,o.y));
   const lb=CROPS[f.i].n+(open?"":" · nível "+f.i*10),w=lb.length*7+14,sx=f.cx-w/2;blk(f.cx-1,y-40,3,12,"#5a3a1e");blk(sx,y-54,w,16,"#1a120c");blk(sx+1,y-53,w-2,14,open?"#8a5a2e":"#4a4038");
   txt(lb,f.cx+ox,y-41+oy,open?"#ffe7a0":"#b8b0a0",15,"center")}
- const c=chestPos();shadow(c.x,c.y+8,16);blk(c.x-14,c.y-12,28,20,"#1a120c");blk(c.x-13,c.y-11,26,8,"#a86a30");blk(c.x-13,c.y-3,26,10,"#8a5224");blk(c.x-13,c.y-4,26,2,"#e8c25a");blk(c.x-3,c.y-6,6,7,"#ffd84a");txt("Baú",c.x+ox,c.y+oy-18,"#ffe7a0",14,"center");
+ kitchenDraw();const c=chestPos();shadow(c.x,c.y+8,16);blk(c.x-14,c.y-12,28,20,"#1a120c");blk(c.x-13,c.y-11,26,8,"#a86a30");blk(c.x-13,c.y-3,26,10,"#8a5224");blk(c.x-13,c.y-4,26,2,"#e8c25a");blk(c.x-3,c.y-6,6,7,"#ffd84a");txt("Baú",c.x+ox,c.y+oy-18,"#ffe7a0",14,"center");
  if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");fqMark();
- if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearChest(p)?"Abrir Baú":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
+ if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
 /* atalhos de teste, só quando o jogo é aberto pelo arquivo no computador */
 if(location.protocol==="file:")addEventListener("keydown",e=>{if(state!=="play")return;
  if(e.code==="F8"){for(const p of PL){p.lv=Math.min(MAXLV,p.lv+10);p.bag=p.bag.map(n=>Math.min(999,n+5))}G.cr+=1000;say("Teste: +10 níveis, +5 de cada item, +1000 ouro")}
@@ -1679,15 +1725,15 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
  /* tecla P: 16 tempos de dança, como se estivesse com os Fones de DJ (só visual e música) */
  if(p.djB!==undefined){p.djB+=dt*MUS.party.bpm/60;if(p.djB>=16)p.djB=undefined}else if(ctl&&inp.dj)p.djB=-.5;
  const fm=cosOf(p);p.fly=!!fm.fl;p.sm=!!fm.sm;p.ft=fm.kd||fm.t||0;
- const hs=p.haste>0?1.5:1;p.haste-=dt;p.shield-=dt;p.root-=dt;p.invis-=dt;p.rally-=dt;
- p.slow-=dt;p.cd-=dt*hs;p.af-=dt;p.dcd-=dt;p.imT-=dt;p.hcd-=dt;p.bless-=dt;p.scT-=dt;p.inv-=dt;p.scd-=dt*hs;
+ buffTick(p,dt);const hs=p.haste>0?1.5:1;p.haste-=dt;p.shield-=dt;p.root-=dt;p.invis-=dt;p.rally-=dt;
+ p.slow-=dt;p.cd-=dt*hs;p.af-=dt;p.dcd-=dt;p.imT-=dt;p.hcd-=dt;p.bless-=dt;p.scT-=dt;p.inv-=dt;p.scd-=dt*hs*(1+.25*bv(p,8));p.hcd-=dt*.25*bv(p,8);
  if(ctl){let dx=inp.mx,dy=inp.my;p.mv=Math.hypot(dx,dy)>.15;if(inp.runToggle)p.runT=!p.runT;if(!p.mv)p.runT=0;p.run=!!(inp.run||p.runT);
-  if(p.mv){const l=Math.hypot(dx,dy)||1;p.fx=dx/l;p.fy=dy/l;if(Math.abs(dx)>.1)p.fl=dx<0;const s=p.root>0?0:100*fm.fs*dt*(p.slow>0?.5:1)*(p.run?1.6:1)*(p.haste>0?1.15:1);let mx=dx*s,my=dy*s;
+  if(p.mv){const l=Math.hypot(dx,dy)||1;p.fx=dx/l;p.fy=dy/l;if(Math.abs(dx)>.1)p.fl=dx<0;const s=p.root>0?0:100*fm.fs*dt*(p.slow>0?.5:1)*(p.run?1.6:1)*(p.haste>0?1.15:1)*(1+.15*bv(p,2));let mx=dx*s,my=dy*s;
    if(PL.length>1){if((p.x+mx<camx+14&&mx<0)||(p.x+mx>camx+VW-14&&mx>0))mx=0;if((p.y+my<camy+24&&my<0)||(p.y+my>camy+VH-8&&my>0))my=0}mv(p,mx,my);
    if(p.run&&R()<.4)burst(p.x-p.fx*10,p.y+8,PCOL[p.col],3,.3,-p.fx*40,-R()*20)}
   if(inp.dash&&p.dcd<=0){p.dsh=.18+.04*S(p,"def7");p.dcd=.7*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
   if(inp.fp)cycleCos(p,-1);if(inp.fn)cycleCos(p,1);if(inp.sp)cycleSum(p,1);if(inp.sn)cycleSum(p,2);
-  if(inp.act){if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
+  if(inp.act){if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
   if(inp.heal)healSpell(p)}
  else{p.mv=0;p.run=0}
  if(p.dsh>0){p.dsh-=dt;mv(p,p.fx*430*dt,p.fy*430*dt);burst(p.x,p.y-4,PCOL[p.col],5,.25,(R()-.5)*30,(R()-.5)*30)}
@@ -1733,7 +1779,7 @@ function runSum(p,dt,K,E,side){if(p[K]<1||!p.own[p[K]]){p[E]=null;return}
  if(s.dead>0){s.dead-=dt;if(s.dead<=0){s.mhp=sumHP(p,s.t);s.hp=s.mhp;s.x=p.x;s.y=p.y;s.stk=0;s.bd=1e9;sfx("summon")}return}
  const ins=1+.1*S(p,"sum4");let tg=null,bd=1e9;for(const m of monsIn(s.x,s.y,420)){const d=Math.hypot(m.x-s.x,m.y-s.y);if(Math.hypot(m.x-p.x,m.y-p.y)>360*ins&&d>240*ins)continue;if(d<bd){bd=d;tg=m}}
  if(tg!==s.lt){s.lt=tg;s.bd=1e9;s.stk=0;s.wp=null}
- const t=MT[s.t],sp=Math.max(135,(t.sp||70)*1.9)*ins*(s.haste>0?1.25:1)*dt;
+ const t=MT[s.t],sp=Math.max(135,(t.sp||70)*1.9)*ins*(s.haste>0?1.25:1)*(1+.15*bv(p,2))*dt;
  const gx=tg?tg.x:p.x-p.fx*36+(p.fy?18:0)*side-(p.fy?0:p.fx*8*(side<0?1:0)),gy=tg?tg.y:p.y-p.fy*36-(p.fx?14:0)*side;
  const ex=gx-s.x,ey=gy-s.y,d=Math.hypot(ex,ey)||1;let wx=gx,wy=gy;s.pt-=dt;
  if(d>24){if(lineFree(s,s.x,s.y,gx,gy))s.wp=null;else{if(s.pt<=0||!s.wp||Math.hypot(s.wp[0]-s.x,s.wp[1]-s.y)<5){s.wp=pathNext(s,gx,gy);s.pt=.4}if(s.wp){wx=s.wp[0];wy=s.wp[1]}}}
@@ -1742,7 +1788,7 @@ function runSum(p,dt,K,E,side){if(p[K]<1||!p.own[p[K]]){p[E]=null;return}
  /* travou? depois de 5s sem se aproximar do destino, volta para o dono */
  if(d<=44){s.stk=0;s.bd=1e9}else if(d<s.bd-3){s.bd=d;s.stk=0}else s.stk+=dt;
  if(s.stk>5||Math.hypot(p.x-s.x,p.y-s.y)>520){s.x=p.x;s.y=p.y;s.stk=0;s.bd=1e9;s.wp=null;for(let i=0;i<12;i++)burst(s.x,s.y-8,pk(["#b48aff","#fff"]),3,.4,(R()-.5)*120,(R()-.5)*120);sfx("summon")}
- const hs=s.haste>0?1.5:1;s.cd-=dt*hs;s.scd-=dt*hs;
+ const hs=(s.haste>0?1.5:1)*(1+.25*bv(s.ow,8));s.cd-=dt*hs;s.scd-=dt*hs;
  /* ataque básico (investida na animação) */
  if(tg&&bd<34&&s.cd<=0){s.cd=.55;s.atkT=.25;swingAt(s.x,s.y,s.t);s.ax=ex/d;s.ay=ey/d;hurt(tg,sumDM(p,s.t)*(.8+R()*.4),0,null,s);for(let i=0;i<4;i++)burst((s.x+tg.x)/2,(s.y+tg.y)/2-6,PCOL[p.col],3,.2,(R()-.5)*120,(R()-.5)*120)}
  /* magias pelo nível da invocação: lança depois do círculo mágico */
@@ -1753,12 +1799,12 @@ function localEnts(){const a=[];for(const p of PL){if(p.dead>0)continue;if(!(p.i
 /* ml = nível do monstro que bateu: 5+ níveis acima = dano x1,5; 10+ = dano x2 */
 function hurtEnt(e,d,ps,el,ml){if(ml){const lv=e.ow?e.ow.slv[e.t]:e.lv;if(lv)d*=TIER_MUL[lvTier(ml-lv)]}
  if(e.shield>0)d*=.7;
- if(e.ow){e.hp-=d;e.f=.15;num(e.x,e.y-26,Math.round(d),"#ffb08a");if(e.hp<=0){e.dead=10-S(e.ow,"sum3");for(let i=0;i<14;i++)burst(e.x,e.y-8,"#b48aff",3,.6,(R()-.5)*140,(R()-.5)*140)}return}
+ if(e.ow){d=warded(e,d*(1-.15*bv(e.ow,5)));e.hp-=d;e.f=.15;num(e.x,e.y-26,Math.round(d),"#ffb08a");if(e.hp<=0){e.dead=10-S(e.ow,"sum3");for(let i=0;i<14;i++)burst(e.x,e.y-8,"#b48aff",3,.6,(R()-.5)*140,(R()-.5)*140)}return}
  const p=e;if(p.dead>0||p.dsh>0||p.inv>0)return;
  const rs=resF(p,el);if(rs>0){d*=1-rs;if(p.imT<=0){p.imT=.8;num(p.x,p.y-44,"-"+Math.round(rs*100)+"% "+ELN[el],"#a8ffb8")}}
  if(R()<.04*S(p,"def5")){num(p.x,p.y-30,"Esquiva","#bff0ff");sfx("dodge");return}
  d*=(1-.04*S(p,"def2"))*(p.bless>0?1-.1*S(p,"mag7"):1);
- p.hp-=d;p.hit=.2;shake=Math.max(shake,3);num(p.x,p.y-30,Math.round(d),"#ff5a5a",1);sfx("hurt");if(ps)p.pz=3;
+ d=warded(p,d*(1-.15*bv(p,5)));p.hp-=d;p.hit=.2;shake=Math.max(shake,3);num(p.x,p.y-30,Math.round(d),"#ff5a5a",1);sfx("hurt");if(ps)p.pz=3;
  if(p.hp<=0&&S(p,"def8")&&p.scT<=0){p.hp=1;p.scT=60;p.inv=1.5;num(p.x,p.y-50,"Segunda Chance!","#ffe14a",1);sfx("lvl");return}
  if(p.hp<=0)die(p)}
 /* ataque básico dos monstros: encostou, morde/golpeia (com investida na animação) */
@@ -2426,12 +2472,12 @@ function joinAsClient(g){let p;try{p=new Peer(PEER_OPTS)}catch(e){netFail("Falha
    else if(d.t==="full")nextRoom()});
   c.on("close",()=>{if(g===NET.gen&&NET.mode==="client")netLost("A conexão com o servidor caiu. O jogo continua só com você.")})});
  p.on("error",e=>{if(g!==NET.gen)return;if(e&&e.type==="peer-unavailable"&&NET.tries<3){NET.tries++;setTimeout(()=>{if(g===NET.gen)goOnline(true)},800)}else if(NET.mode!=="client")netFail("Não foi possível entrar na sala ("+((e&&e.type)||"erro")+").")})}
-function compactP(p){const pk2=u=>u&&u.dead<=0?[u.t,u.x|0,u.y|0,u.fl?1:0]:0,s=pk2(p.su),s2=pk2(p.su2);return{s2,x:p.x|0,y:p.y|0,f:0,fl:p.fl?1:0,v:viewOf(p.fx,p.fy),iv:p.invis>0?1:0,h:Math.max(0,p.hp|0),mh:mhp(p),l:p.lv,c:p.col,n:p.nm,w:p.skin,j:p.djB!==undefined?Math.round(p.djB*10)/10:-1,d:p.dead>0?1:0,a:p.aseq%100,k:[p.kk,p.kseq%100],s}}
+function compactP(p){const pk2=u=>u&&u.dead<=0?[u.t,u.x|0,u.y|0,u.fl?1:0]:0,s=pk2(p.su),s2=pk2(p.su2);return{s2,x:p.x|0,y:p.y|0,f:0,fl:p.fl?1:0,v:viewOf(p.fx,p.fy),iv:p.invis>0?1:0,h:Math.max(0,p.hp|0),mh:mhp(p),l:p.lv,c:p.col,n:p.nm,w:p.skin,g:bv(p,9),j:p.djB!==undefined?Math.round(p.djB*10)/10:-1,d:p.dead>0?1:0,a:p.aseq%100,k:[p.kk,p.kseq%100],s}}
 function readRemote(dt){const out=[];let host=null,ps=[];try{ps=NET.room.peers()}catch(e){}
  for(const pe of ps){if(pe.sameTab){NET.me=pe.peer;continue}const pr=pe.presence||{};if(pr.w&&typeof pr.w==="object")host=pe;
   if(Array.isArray(pr.pl))pr.pl.slice(0,4).forEach((q,i)=>{if(!q||typeof q!=="object")return;const key=pe.peer+i,o=NET.rs[key]||(NET.rs[key]={rx:+q.x||0,ry:+q.y||0,a:-1,k:-1,peer:pe.peer});
    const x=clamp(+q.x||0,0,MW*T),y=clamp(+q.y||0,0,MH*T);o.rx+=(x-o.rx)*Math.min(1,dt*14);o.ry+=(y-o.ry)*Math.min(1,dt*14);if(Math.hypot(x-o.rx,y-o.ry)>300){o.rx=x;o.ry=y}
-   const r={mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>-.9&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
+   const r={gb:clamp(+q.g||0,0,1.5),mv:Math.hypot(x-o.rx,y-o.ry)>2?1:0,djB:typeof q.j==="number"&&q.j>-.9&&q.j<16?q.j:undefined,x:o.rx,y:o.ry,f:clamp(q.f|0,0,NF-1),fl:!!q.fl,h:Math.max(0,+q.h||0),mh:Math.max(1,+q.mh||1),l:clamp(q.l|0,1,MAXLV),c:clamp(q.c|0,0,NCOL-1),n:cleanName(q.n),w:Number.isInteger(q.w)?clamp(q.w,-1,NSKIN-1):-1,vw:clamp(q.v|0,0,2),invis:!!q.iv,dead:!!q.d,peer:pe.peer,s:null};
    for(const[key,src]of[["s",q.s],["s2",q.s2]])if(Array.isArray(src)){const t=clamp(src[0]|0,1,NF-1);r[key]={t,x:clamp(+src[1]||0,0,MW*T),y:clamp(+src[2]||0,0,MH*T),fl:!!src[3],rem:1}}
    if((q.a|0)!==o.a){if(o.a>=0){o.afT=.15;for(let k=-2;k<=2;k++)burst(r.x+(r.fl?-20:20),r.y-6+k*6,"#ffffff",3,.14)}o.a=q.a|0}
    o.afT=(o.afT||0)-dt;o.castT=(o.castT||0)-dt;r.af=Math.max(0,o.afT);r.cast=Math.max(0,o.castT);
@@ -2443,7 +2489,7 @@ function remoteFx(r,k){const c=k==="fire"||k==="fireball"?"#ff8a1f":k==="frost"?
  rings.push({x:r.x,y:r.y,r0:6,r1:50,t:.3,m:.3,c});for(let i=0;i<10;i++)burst(r.x,r.y-8,c,4,.35,(R()-.5)*200,(R()-.5)*200)}
 function hostHits(peer,h){let last=NET.lastH[peer]??-1,mx=last;for(const e of h){if(!Array.isArray(e))continue;const seq=e[0]|0;if(seq<=last)continue;mx=Math.max(mx,seq);
  const id=e[1]|0,d=clamp(e[2]|0,0,5000),ef=e[3]|0;if(id===-1&&ef===99){if(G.phase<1)setPhase(1);continue}if(id<=-1000&&ef===96){const k=-id-1000;breakRock(k%MW,Math.floor(k/MW),0);continue}if(id<=-1000&&ef===97){const k=-id-1000;if(!CC.has(k)){CC.set(k,time+CRY_RESP);G.cr+=CRY_GOLD}continue}if(id===-2&&ef===98){cityUpgrade(d);continue}if(id===-3){farmNet(d,ef);continue}const m=MIDX.get(id);if(!m||m.gone)continue;
- if(ef)applyEff(m,ef);if(d>0){const dd=m.shield>0?Math.round(d*.6):d;m.hp-=dd;m.f=.12;num(m.x,m.y-28,d,"#ffffff");if(m.hp<=0)kill(m)}}NET.lastH[peer]=mx}
+ m.gb=NET.remote.find(r=>r.peer===peer)?.gb||0;if(ef)applyEff(m,ef);if(d>0){const dd=m.shield>0?Math.round(d*.6):d;m.hp-=dd;m.f=.12;num(m.x,m.y-28,d,"#ffffff");if(m.hp<=0)kill(m)}}NET.lastH[peer]=mx}
 function buildSnap(){const ents=[...localEnts(),...NET.remote.filter(r=>!r.dead)];
  const ms=[];for(const m of mons){let d=1e9;for(const e of ents)d=Math.min(d,Math.max(Math.abs(e.x-m.x),Math.abs(e.y-m.y)*1.25));if(d<700)ms.push([d,m])}ms.sort((a,b)=>a[0]-b[0]);
  const st=m=>(m.boss2?2048:0)|(m.vb?4096:0)|(m.web>0?1:0)|(m.slow>0?2:0)|(m.pz>0?4:0)|(m.f>0?8:0)|(m.dash>0?16:0)|(m.wind>0?32:0)|(m.elite?64:0)|(m.atkT>0?128:0)|(m.castT>0?256:0)|(m.haste>0?512:0)|(m.shield>0?1024:0);
@@ -3041,7 +3087,7 @@ function hud(){const multi=PL.length>1,gl=goal();
  if(boss){const t=MT[boss.t],bw=multi?188:280,bx=VW/2-bw/2;frame(bx,ty,bw,28);txt("Nv "+(boss.lv||1)+" "+(boss.boss2?"Chefe ":"")+t.n+(boss.rage?" · FÚRIA":""),VW/2,ty+14,PL[0]?TIER_COL[lvTier((boss.lv||1)-PL[0].lv)]:"#ff9ab8",17,"center");bar(bx+8,ty+18,bw-16,5,boss.hp/boss.mhp,"#ff3a7a","#ffb0c8");ty+=32}
  if(zoneT>0){X.globalAlpha=clamp(zoneT,0,1);txt("— "+zoneName+" —",VW/2,ty+20,"#ffffff",20,"center");X.globalAlpha=1;ty+=30}
  const msgY=ty+10;
- if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);fqHud(PL[0]);if(showMM)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
+ if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);fqHud(PL[0]);buffHud(PL[0],8,136);if(showMM)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
  else{PL.forEach(p=>{const right=p.slot%2===1,bottom=p.slot>=2,x=right?VW-220:8;if(!bottom){panel(p,x,8);wheels(p,x+106,8+60+30,.5)}else{panel(p,x,VH-68);wheels(p,x+106,VH-68-34,.5)}});
   if(showMM)minimap(VW/2-85,ty+(zoneT>0?28:0),camx+VW/2,camy+VH/2);msgBox(64,Math.max(ty+(showMM?100:8),170),VW-128)}
  if(savedT>0){X.globalAlpha=clamp(savedT,0,1);txt("Jogo salvo",VW-8,VH-8,"#a8ffb8",16,"right");X.globalAlpha=1}
@@ -3156,7 +3202,7 @@ function overlay(){if(state==="worldmap"){worldMap();return}X.fillStyle="rgba(8,
   const im=ELN.filter((_,e)=>hasRes(PL[0],e));txt("Resistências ("+Math.round(Math.min(.75,.25+.1*S(PL[0],"def6"))*100)+"%): "+(im.length?im.join(", "):"nenhuma ainda"),VW/2,416,"#a8ffb8",15,"center");
   let n=0;for(let k=0;k<secrets.length;k++)if(PL[0].sec&(1<<k))n++;txt("Segredos "+n+"/"+secrets.length+" · Visuais "+(cosList(PL[0]).length-1)+"/"+NSKIN,VW/2,438,"#a89878",15,"center")}
  if(state==="tree")treeScreen();
- if(state==="bag"||state==="chest")farmScreen();
+ if(state==="bag"||state==="chest"||state==="cook")farmScreen();
  if(state==="upgrade"){win(70,30,500,440,"Cristal Central · Construções");closeBtn(544,33,()=>{state="play"});txt("“O ouro dos monstros constrói "+cityName()+".” Ouro: "+G.cr,VW/2,74,"#ffd84a",17,"center");
   menuList(upgItems(),VW/2,108,menuSel,440);const u=CITY[menuSel];if(u&&upgItems().length<=10){const l=G.vup[menuSel]|0;txt(l>=LMAX?"Nível máximo: "+u.d[LMAX-1]:"Próximo nível: "+u.d[l],VW/2,412,"#e8dcc0",16,"center");if(l)txt("Agora: "+u.d[l-1],VW/2,434,"#a89878",15,"center")}}
  if(state==="naming"){win(90,150,460,200,"Vila dos Slimes");txt(G.ch>=2?"Dê o seu nome à cidade":"Os slimes te receberam como herói!",VW/2,194,"#ffe7a0",23,"center");txt("Que nome terá a vila? (só você vê este nome)",VW/2,218,"#e8dcc0",19,"center");
@@ -3273,7 +3319,7 @@ function startGame(world,profs,keep){if(!keep)leaveNet();NET.foreign=0;resetWorl
  say(PL[0].vn?"Bem-vindo de volta a "+cityName()+"!":"Sábio: você renasceu como um slime… mas não é um slime malvado! Fale com o Ancião da cidade (aperte ["+kn(p,"act")+"] perto dele).");sfx("ok")}
 function toTitle(){writeSave();NET.want=0;NET.bg=0;leaveNet();NET.foreign=0;PL=[];state="title";menuSel=0;tSel=3;selectChar(curChar)}
 function updCam(){const al=PL.filter(p=>p.dead<=0),s=al.length?al:PL;if(!s.length)return;let x=0,y=0;for(const p of s){x+=p.x;y+=p.y}x/=s.length;y/=s.length;camx=clamp(x-VW/2,0,MW*T-VW);camy=clamp(y-VH/2,0,MH*T-VH)}
-const OVER=["bag","chest","pause","tree","upgrade","naming","chend","worldmap"];
+const OVER=["cook","bag","chest","pause","tree","upgrade","naming","chend","worldmap"];
 function play(dt){shake=Math.max(0,shake-dt*22);const ctl=state==="play";
  if(ctl){if(KP.KeyN)showMM=showMM?0:1;if(KP.KeyM)SND=SND?0:1;if(KP.KeyT&&PL[0])teleCrystal(PL[0])}
  for(const p of PL){const inp=inputFor(p),c=state==="play";if(c&&inp.pause){state="pause";menuSel=0;sfx("ui")}else if(c&&inp.bag){state="bag";bagOwner=p;menuSel=0;sfx("ui")}else if(c&&inp.tree){state="tree";treeOwner=p;treeSel=0;sfx("ui")}updPlayer(p,dt,inp,c&&state==="play")}
@@ -3291,9 +3337,9 @@ function menus(mi){
  if(state==="naming"){const g=padNow.find(q=>q&&(q.pr[0]||q.pr[9])),l=KP.ArrowLeft||padNow.some(q=>q&&(q.pr[14]||q.se==="l")),r=KP.ArrowRight||padNow.some(q=>q&&(q.pr[15]||q.se==="r"));
   if(l||r){nameBuf=randName();if(NMI)NMI.value=nameBuf;sfx("ui")}if(KP.Enter||g)confirmVillage();return}
  if(state==="worldmap"){if(mi.back||mi.ok)state="pause";return}
- const list=state==="online"?onlineItems():state==="confirmNew"?CONF:state==="confirmDel"?DELC:state==="pause"?pauseItems():state==="upgrade"?upgItems():state==="bag"?bagItems():state==="chest"?chestItems():null;
+ const list=state==="online"?onlineItems():state==="confirmNew"?CONF:state==="confirmDel"?DELC:state==="pause"?pauseItems():state==="upgrade"?upgItems():state==="bag"?bagItems():state==="chest"?chestItems():state==="cook"?cookItems():null;
  if(list){menuSel=clamp(menuSel,0,list.length-1);if(mi.u)menuSel=(menuSel+list.length-1)%list.length;if(mi.d)menuSel=(menuSel+1)%list.length;
-  if((mi.l||mi.r)&&list[menuSel].adj){list[menuSel].adj(mi.r?1:-1);sfx("ui")}else if(mi.ok){sfx("ok");list[menuSel].act()}else if(mi.back){if(state==="pause"||state==="upgrade"||state==="bag"||state==="chest")state="play";else if(state==="online"||state==="confirmNew"||state==="confirmDel")state="title"}return}
+  if((mi.l||mi.r)&&list[menuSel].adj){list[menuSel].adj(mi.r?1:-1);sfx("ui")}else if(mi.ok){sfx("ok");list[menuSel].act()}else if(mi.back){if(state==="pause"||state==="upgrade"||state==="bag"||state==="chest"||state==="cook")state="play";else if(state==="online"||state==="confirmNew"||state==="confirmDel")state="title"}return}
  if(state==="controls"&&(mi.ok||mi.back)){state="title";return}
  if((state==="bag"||state==="chest")&&KP.KeyB){state="play";return}
  if(state==="connecting"&&mi.back){NET.want=0;leaveNet();NET.foreign=0;PL=[];state="title";return}
