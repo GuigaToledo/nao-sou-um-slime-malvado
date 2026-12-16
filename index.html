@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.33.0";
+const VERSION="v3.34.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -2677,7 +2677,7 @@ const hostId=()=>"naosouumslimemalvado-q7k2-"+ROOM,PEER_OPTS=SINAL_PUB?{debug:0}
 function nextRoom(){if(roomN>=30){netFail("Todas as salas estão cheias. Tente mais tarde.");return}roomN++;ROOM=ROOM0+roomN;if(!NET.bg)state="connecting";netMsg="Sala cheia: indo para a sala “"+ROOM+"”…";setTimeout(()=>goOnline(true),300)}
 /* servidor dedicado (ex.: Oracle Cloud). Vazio = sem servidor: usa a conexão direta entre navegadores (PeerJS).
    Também dá para testar com ?servidor=wss://endereco na barra de endereço. */
-const SERVER_DEFAULT="";
+const SERVER_DEFAULT="wss://slime-sinal.arson-rpg.workers.dev";/* o servidor repassa os dados: não depende de ligação direta entre os aparelhos */
 const SERVER_URL=(()=>{let u="";try{u=new URLSearchParams(location.search).get("servidor")||""}catch(e){}u=u||SERVER_DEFAULT;return/^wss?:\/\/[^\s]+$/i.test(u)?u.replace(/\/+$/,""):""})();
 const STALE_MS=6000; /* jogador sem mandar sinal por 6s sai da tela */
 const NET={max:10,ws:null,mode:"off",room:null,peer:null,conn:null,code:ROOM,remote:[],hits:[],hseq:0,lastH:{},kseq:0,kills:[],lastK:-1,first:1,ss:0,lastSnap:-1,lastHost:0,joinT:0,wait:0,presT:0,used:new Set(),foreign:0,me:"",rs:{},tries:0,gen:0,want:0,bg:0,bgSwap:0,retryAt:0,keepXY:null};
@@ -2808,7 +2808,7 @@ function applySnap(w){if(!w||typeof w!=="object")return;
   eshots.push({id,k,x:+e[1]||0,y:+e[2]||0,dx:(e[3]|0)/100,dy:(e[4]|0)/100,t:(e[6]|0)/100,sp:e[7]|0,d:clamp(e[8]|0,0,2000),ml:clamp(e[13]|0,0,MAXLV),el:clamp(e[9]|0,-1,6),R:clamp(e[10]|0,0,300),warn:(e[11]|0)/100,age:(e[12]|0)/100,hit:null,fired:0})}
   for(let i=eshots.length-1;i>=0;i--)if(!ids.has(eshots[i].id))eshots.splice(i,1);if(NET.used.size>300)NET.used=new Set([...NET.used].slice(-100))}
  NET.first=0}
-function netTick(dt){if(state==="connecting"&&NET.mode!=="client"&&time-NET.joinT>15){netFail("Não encontrei ninguém e não consegui abrir a sala. Verifique a internet e tente de novo.");return}
+function netTick(dt){if(state==="connecting"&&NET.mode!=="client"&&time-NET.joinT>15){netFail(netMsg.startsWith("Servidor encontrado")?"Achei a sala, mas os dois aparelhos não conseguiram se ligar. Use a mesma rede Wi-Fi nos dois.":"Não encontrei ninguém e não consegui abrir a sala. Verifique a internet e tente de novo.");return}
  /* reconexão em segundo plano que demorou demais: desiste por enquanto */
  if(NET.bg&&NET.mode==="off"&&time-NET.joinT>15){bgFail();return}
  /* caiu a internet jogando online: tenta voltar de tempos em tempos, sem parar o jogo */
@@ -3418,7 +3418,10 @@ const DELC=[{t:"Sim, excluir para sempre",act:()=>{deleteChar(delIdx);selectChar
 function applyIdentity(){if(!hasSave())SAVE={v:1,t:Date.now(),world:null,prof:[newProf()]};const o=fixProf(SAVE.prof[0]);o.nm=crName.trim()||NAMES[0];o.col=crCol;SAVE.prof[0]=o;storeSave()}
 function titleItems(){const a=[{t:"Jogar online",act:()=>{applyIdentity();netMsg="";NET.tries=0;goOnline()}}];
  a.push({t:hasSave()?"Continuar sozinho · Nível "+fixProf(SAVE.prof[0]).lv:"Jogar sozinho",act:()=>{applyIdentity();NET.want=0;startGame(SAVE.world,SAVE.prof)}});
- if(hasSave())a.push({t:"Recomeçar do zero",act:()=>{state="confirmNew";menuSel=1}});a.push({t:"Controles",act:()=>{state="controls"}});return a}
+ if(hasSave())a.push({t:"Recomeçar do zero",act:()=>{state="confirmNew";menuSel=1}});a.push({t:"Controles",act:()=>{state="controls"}});a.push({t:quitTried?"Feche a aba para sair":"Sair do jogo",act:quitGame});return a}
+/* o app fecha a janela; o navegador normalmente não deixa a página fechar a aba */
+let quitTried=0;
+function quitGame(){try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}window.close();setTimeout(()=>{quitTried=1},300)}
 function titleBg(){const g=X.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#120e0c");g.addColorStop(1,"#2a1e16");X.fillStyle=g;X.fillRect(0,0,VW,VH);
  for(const m of motes){X.fillStyle="rgba(190,200,255,"+(.2+.2*Math.sin(time*2+m.ph))+")";X.fillRect(m.x|0,m.y|0,2,2)}
  X.globalAlpha=.22;X.drawImage(VEL2.c,VW/2-sw(VEL2)/2,-6,sw(VEL2),sh(VEL2));X.globalAlpha=1;
