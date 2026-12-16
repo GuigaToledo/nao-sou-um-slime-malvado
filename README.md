@@ -10,6 +10,14 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.30.0
+
+- **Ferramentas da fazenda:** enxada, regador, adubo e foice, com animação. Cada uso cuida de uma fileira de três; o adubo faz crescer 50% mais rápido.
+
+## Novidades da v3.29.0
+
+- **Inventário:** botão de mochila ao lado do minimapa (ou **B** / **R3**), com os itens em grade desenhada.
+
 ## Novidades da v3.28.0
 
 - **Chuva** rega todas as fazendas.
