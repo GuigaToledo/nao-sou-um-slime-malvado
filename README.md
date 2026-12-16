@@ -10,6 +10,13 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.41.0
+
+- **Cozinheiro** (Fazendas nível 2): mora na sua casa e transforma o que está no Baú em sucos e pratos, em quantidades parecidas. A comida vai para a sua mochila.
+- O slime **come sozinho** a comida da mochila quando o bônus dela não está ativo. Cada item empilha até 999.
+- Corrigido: o **fazendeiro** travava na saída da muralha. Agora ele também combate as pragas da plantação.
+- **Marcador de FPS** acima do minimapa.
+
 ## Novidades da v3.40.0
 
 - **Golpes em estilo anime**, que ficam mais grandiosos conforme o nível (5 estágios).
