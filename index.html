@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.32.0";
+const VERSION="v3.33.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -2221,7 +2221,7 @@ addEventListener("keydown",e=>{ensureAudio();if(e.key!=="Escape")autoFull();if(!
  if(e.ctrlKey&&inGame()||["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","Backspace"].includes(e.code))e.preventDefault()});
 /* Ctrl corre, e Ctrl+W fecha a aba: em tela cheia o teclado fica preso no jogo; fora dela o navegador pede confirmação antes de sair */
 const inGame=()=>!["title","controls","naming"].includes(state);
-addEventListener("beforeunload",e=>{if(inGame()){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(inGame()&&!updating){e.preventDefault();e.returnValue=""}});
 addEventListener("fullscreenchange",()=>{const kb=navigator.keyboard;if(!kb||!kb.lock)return;if(document.fullscreenElement)kb.lock(["KeyW","KeyN","KeyT"]).catch(()=>{});else kb.unlock()});
 addEventListener("keyup",e=>{K[e.code]=0});
 addEventListener("blur",()=>{for(const k in K)K[k]=0});
@@ -3467,10 +3467,30 @@ const INSTALADOR="https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releas
 const WEB_WIN=/Windows/.test(navigator.userAgent)&&!/Electron/.test(navigator.userAgent);
 let newVer="";
 async function checkVersion(){if(newVer||!/^https?:$/.test(location.protocol))return;try{const r=await fetch("index.html?u="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=(await r.text()).match(/const VERSION="(v[0-9.]+)"/);
- if(m&&m[1]!==VERSION){newVer=m[1];if(state!=="title")say("Saiu a versão "+newVer+" do jogo. Volte à tela inicial para atualizar.")}}catch(e){}}
-setTimeout(checkVersion,5000);setInterval(checkVersion,300000);
+ if(m&&m[1]!==VERSION){newVer=m[1];if(state!=="title")say("Saiu a versão "+newVer+". Atualizo sozinho assim que estiver seguro.")}}catch(e){}}
+setTimeout(checkVersion,5000);setInterval(checkVersion,120000);
+/* ===== Atualização automática: espera um momento seguro, salva, recarrega e volta de onde estava ===== */
+const RESUME="nsm-resume",TRIED="nsm-tried";let updAt=0,updating=false;
+const ssGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
+const safeNow=()=>PL.length>0&&state==="play"&&!G.inv&&!G.wact&&!G.pest&&!PL.some(p=>p.dead>0||p.dsh>0||p.tool||mons.some(m=>Math.hypot(m.x-p.x,m.y-p.y)<(MT[m.t].boss?700:320)));
+function doUpdate(){if(updating)return;updating=true;ssSet(TRIED,newVer);
+ if(PL.length){writeSave();ssSet(RESUME,JSON.stringify({t:Date.now(),c:curChar,on:online()?1:0,pl:PL.map(p=>({x:p.x,y:p.y,i:p.in?1:0,hp:p.hp,b:p.buff||[],w:p.ward||0}))}))}
+ location.reload()}
+function updateTick(){/* se a página voltou na versão antiga (cache), não fica recarregando: sobra o botão da tela inicial */
+ if(!newVer||updating||ssGet(TRIED)===newVer)return;if(!(safeNow()||state==="title")){updAt=0;return}
+ if(!updAt)updAt=Date.now()+8000;const left=Math.ceil((updAt-Date.now())/1000);
+ if(left>0){if(state==="play")say("Versão nova "+newVer+": atualizando em "+left+"s. Você volta neste mesmo lugar.")}else doUpdate()}
+setInterval(updateTick,1000);
+/* depois de recarregar: entra na partida e devolve posição, vida e buffs */
+function resumeGame(){const raw=ssGet(RESUME);if(!raw)return;try{sessionStorage.removeItem(RESUME)}catch(e){}
+ let r;try{r=JSON.parse(raw)}catch(e){return}if(!r||Date.now()-r.t>90000)return;selectChar(r.c);if(!hasSave())return;applyIdentity();
+ if(r.on){NET.tries=0;goOnline()}else{NET.want=0;startGame(SAVE.world,SAVE.prof)}
+ let n=0;const id=setInterval(()=>{if(++n>150)return clearInterval(id);if(!(state==="play"&&PL.length))return;clearInterval(id);
+  const p=PL[0],s=r.pl&&r.pl[0];if(!s)return;p.x=+s.x||p.x;p.y=+s.y||p.y;p.in=s.i?1:0;p.buff=(s.b||[]).filter(b=>b&&b.t>0&&CROPS[b.f]);p.ward=+s.w||0;buffSync(p);p.hp=clamp(+s.hp||mhp(p),1,mhp(p));updCam();
+  say("Jogo atualizado para a "+VERSION+". Você voltou de onde estava.")},200)}
+setTimeout(resumeGame,0);
 function appButtons(){const bt=(x,label,cor,fn)=>{rr(x,10,230,28,6);X.fillStyle="rgba(20,40,70,.92)";X.fill();X.strokeStyle=cor;X.lineWidth=2;X.stroke();txt(label,x+115,30,"#ffffff",19,"center");HIT.push({x,y:10,w:230,h:28,fn})};
- if(newVer)bt(30,"⟳ Atualizar para a "+newVer,"#ffe14a",()=>location.reload());
+ if(newVer)bt(30,"⟳ Atualizar para a "+newVer,"#ffe14a",doUpdate);
  if(WEB_WIN&&MODE!=="cel")bt(380,"⬇ Baixar para Windows","#7ad8ff",()=>{location.href=INSTALADOR})}
 const GFXN={auto:"Automático",ultra:"Ultra",alto:"Alto",baixo:"Baixo (PC fraco)"};
 function toggleMode(){MODE=MODE==="cel"?"pc":"cel";LSS("nsm-mode",MODE);if(MODE==="cel"){try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{})}catch(e){}}}

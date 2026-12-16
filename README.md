@@ -10,6 +10,10 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.33.0
+
+- **Atualização automática:** o jogo espera um momento seguro, salva, recarrega e volta para o mesmo lugar.
+
 ## Novidades da v3.32.0
 
 - **Grande Sábio (G):** auxiliar dentro do slime, com cena própria, avisos, análise de inimigos, guia e perguntas. Evolui nos níveis 25, 50, 75 e 100.
