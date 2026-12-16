@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.23.0";
+const VERSION="v3.24.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1255,16 +1255,16 @@ function dayTick(dt){G.tod=((G.tod||0)+dt)%DAYLEN;NIGHT=nightF();const n=NIGHT>.
 function dnSwap(n){if(typeof NET!=="undefined"&&NET.mode==="client")return;const want=n?"n":"d";mons=mons.filter(m=>{const s=m.sp>=0?spawns[m.sp]:null;if(!s||!s.dn||s.dn===want||m.hp<m.mhp)return true;
  m.gone=1;MIDX.delete(m.id);for(let i=0;i<6;i++)burst(m.x,m.y-6,s.dn==="n"?"#5a4a7a":"#8a6a3a",3,.5,(R()-.5)*60,-R()*40);G.rq.push({si:m.sp,at:time+1});return false})}
 function clockTxt(){const t=(G.tod||0)%DAYLEN;let h=t<DAYP?5+18*t/DAYP:23+6*(t-DAYP)/(DAYLEN-DAYP);h%=24;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;return(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm}
-function resetWorld(w){ctKey=-1;cityTiles=null;Object.assign(G,{tod:60,ws:Array(24).fill(1),th:[1,1,1,1,1,1],rep:0,brq:[],it:900,ninv:0,inv:0,warned:0,ig:0,ia:0,phase:0,ch:1,vname:"",vup:[0,0,0,0,0,0,0],cr:0,wave:1,wact:0,wt:0,vhp:900,mb:0,ld:0,dead:[],spawnLeft:0,st:0,rq:[],tw:[0,0],pool:14,fz:newFields(),bau:cropBag()});
- if(w&&typeof w==="object"){G.ch=clamp(w.ch|0,2,3);G.phase=w.phase>=1||G.ch>1?1:0;G.vname=String(w.vname||"").slice(0,16);if(Array.isArray(w.vup))G.vup=[0,1,2,3,4,5,6].map(i=>clamp(+w.vup[i]||0,0,10));G.it=+w.it>0?Math.min(900,+w.it):900;G.ninv=w.ninv|0;G.cr=Math.max(0,w.cr|0);G.wave=clamp(w.wave|0,1,5);G.mb=w.mb?1:0;G.ld=w.ld?1:0;G.tod=+w.tod>=0?(+w.tod)%DAYLEN:60;if(Array.isArray(w.ws)&&w.ws.length===24)G.ws=w.ws.map(v=>clamp(+v||0,0,1));if(Array.isArray(w.th)&&w.th.length===6)G.th=w.th.map(v=>clamp(+v||0,0,1));G.rep=clamp(+w.rep||0,0,20);G.fz=loadFields(w.fz);G.bau=cropBag(w.bau)}
+function resetWorld(w){ctKey=-1;cityTiles=null;Object.assign(G,{tod:60,ws:Array(24).fill(1),th:[1,1,1,1,1,1],rep:0,brq:[],it:900,ninv:0,inv:0,warned:0,ig:0,ia:0,phase:0,ch:1,vname:"",vup:[0,0,0,0,0,0,0,0],cr:0,wave:1,wact:0,wt:0,vhp:900,mb:0,ld:0,dead:[],spawnLeft:0,st:0,rq:[],tw:[0,0],pool:14,fz:newFields(),bau:cropBag()});
+ if(w&&typeof w==="object"){G.ch=clamp(w.ch|0,2,3);G.phase=w.phase>=1||G.ch>1?1:0;G.vname=String(w.vname||"").slice(0,16);if(Array.isArray(w.vup))G.vup=[0,1,2,3,4,5,6,7].map(i=>clamp(+w.vup[i]||0,0,10));G.it=+w.it>0?Math.min(900,+w.it):900;G.ninv=w.ninv|0;G.cr=Math.max(0,w.cr|0);G.wave=clamp(w.wave|0,1,5);G.mb=w.mb?1:0;G.ld=w.ld?1:0;G.tod=+w.tod>=0?(+w.tod)%DAYLEN:60;if(Array.isArray(w.ws)&&w.ws.length===24)G.ws=w.ws.map(v=>clamp(+v||0,0,1));if(Array.isArray(w.th)&&w.th.length===6)G.th=w.th.map(v=>clamp(+v||0,0,1));G.rep=clamp(+w.rep||0,0,20);G.fz=loadFields(w.fz);G.bau=cropBag(w.bau)}
  /* v3.3: sempre começa na cidade, sem as ondas iniciais (invasões a partir do nível 30) */
  G.ch=Math.max(2,G.ch|0);G.wave=5;G.phase=1;
  genWorld();setPhase(1);/* chefes renascem: ao carregar, todos estão no lugar */G.vhp=vmax();G.wact=0}
 function applySecrets(mask){secrets.forEach((s,i)=>{if(mask&(1<<i)){if(s.wx>=0)map[s.wy][s.wx]=0;map[s.y][s.x]=12}})}
 /* ===== Perfis e salvamento ===== */
-const PF=["vn","tv","lv","xp","own","sp","sk","ct","sum","sum2","sec","reg","res","nm","col","slv","sxp","cos","skin","qi","qa","mp","bag"];
+const PF=["vn","tv","lv","xp","own","sp","sk","ct","sum","sum2","sec","reg","res","nm","col","slv","sxp","cos","skin","qi","qa","mp","bag","fq"];
 const cleanName=s=>String(s||"").replace(/[^\p{L}\p{N} '-]/gu,"").replace(/^\s+/,"").slice(0,12);
-function newProf(){const own=Array(NF).fill(0);own[0]=1;return{vn:"",tv:2,lv:1,xp:0,own,sp:1,sk:Array(NSK).fill(0),ct:[0,0,0,0],form:0,sum:-1,sum2:-1,sec:0,reg:0,res:0,nm:"",col:0,slv:Array(NF).fill(1),sxp:Array(NF).fill(0),cos:Array(NSKIN).fill(0),skin:-1,qi:0,qa:0,mp:MAPV,bag:cropBag()}}
+function newProf(){const own=Array(NF).fill(0);own[0]=1;return{vn:"",tv:2,lv:1,xp:0,own,sp:1,sk:Array(NSK).fill(0),ct:[0,0,0,0],form:0,sum:-1,sum2:-1,sec:0,reg:0,res:0,nm:"",col:0,slv:Array(NF).fill(1),sxp:Array(NF).fill(0),cos:Array(NSKIN).fill(0),skin:-1,qi:0,qa:0,mp:MAPV,bag:cropBag(),fq:0}}
 /* visual liberado: os de monstro vêm de devorar aquele monstro; os especiais vêm de baús e chefes */
 const cosOwned=(p,i)=>i>=0&&i<NSKIN&&(COS[i].t?!!p.own[COS[i].t]:!!p.cos[i]);
 function fixProf(o){const p=newProf();if(!o||typeof o!=="object")return p;p.lv=clamp(o.lv|0,1,MAXLV);p.xp=p.lv>=MAXLV?0:Math.max(0,+o.xp||0);
@@ -1276,7 +1276,7 @@ function fixProf(o){const p=newProf();if(!o||typeof o!=="object")return p;p.lv=c
  const s=o.sum|0,s2=o.sum2|0;p.sum=s>=1&&s<NF&&p.own[s]?s:-1;p.sum2=s2>=1&&s2<NF&&p.own[s2]&&s2!==p.sum?s2:-1;p.sec=o.sec|0;p.reg=o.reg?1:0;
  p.res=(o.res|0)&127;if(o.imm)p.res|=1<<EV;for(let i=1;i<NF;i++)if(p.own[i]&&EL_OF[i]!==undefined)p.res|=1<<EL_OF[i];
  p.nm=cleanName(o.nm).trim();p.vn=String(o.vn||"").replace(/[^\p{L}\p{N} '-]/gu,"").slice(0,16).trim();p.col=clamp(o.col|0,0,NCOL-1);
- p.bag=cropBag(o.bag);p.qi=clamp(o.qi|0,0,NQ);p.qa=p.qi>=NQ?0:clamp(o.qa|0,0,2);
+ p.bag=cropBag(o.bag);p.fq=clamp(o.fq|0,0,FQ.length);p.qi=clamp(o.qi|0,0,NQ);p.qa=p.qi>=NQ?0:clamp(o.qa|0,0,2);
  /* mapa novo (v3.6): baús e missões recomeçam, porque os lugares mudaram */
  if((o.mp|0)!==MAPV){p.sec=0;p.qi=0;p.qa=0}
  if(Array.isArray(o.slv))o.slv.forEach((v,i)=>{if(i<NF)p.slv[i]=clamp(v|0,1,p.lv)});if(Array.isArray(o.sxp))o.sxp.forEach((v,i)=>{if(i<NF)p.sxp[i]=Math.max(0,+v||0)});
@@ -1457,8 +1457,32 @@ function buildFarms(){FARMS=[];FARMERS=[];FREG=[];
  const f=FARMS[0];FARMERS.push({farm:0,x:f.cx,y:f.cy+20,hx:f.cx,hy:f.cy,wx:0,wy:0,wt:0,fl:0,ph:0,col:2,cs:COS.findIndex(c=>c.n==="Brotinho")})}
 /* monstros não nascem junto das plantações */
 const nearFarm=(x,y)=>FARMS.some(f=>Math.hypot(x-f.cx,y-f.cy)<9*T);
-function farmWork(v,dt){const f=FARMS[v.farm];v.wt-=dt;if(v.wt<=0||v.tx===undefined){v.wt=3+R()*3;const q=pk(f.plots);v.tx=q.x+18;v.ty=q.y}
- const ex=v.tx-v.x,ey=v.ty-v.y,d=Math.hypot(ex,ey);if(d>4){const s=Math.min(d,28*dt);v.x+=ex/d*s;v.y+=ey/d*s;v.wx=ex/d;v.wy=ey/d;v.fl=ex<0}else v.wx=v.wy=0}
+/* ===== Fazendeiro: um só, evolui com o upgrade "Fazendas" (1 rega, 3 colhe, 5 planta, 7 mais rápido, 10 o canteiro todo) ===== */
+function farmerJob(v){const l=farmLv();if(!l)return null;let best=null,bd=1e18;for(const f of FARMS){if(!farmOpen(f.i))continue;f.plots.forEach((o,j)=>{const q=G.fz[f.i][j],ok=(q.s===1&&!q.w)||(q.s===2&&l>=3)||(q.s===0&&l>=5);
+ if(!ok)return;const d=(q.s===2?0:q.s===1?3e5:6e5)+Math.hypot(v.x-o.x,v.y-o.y);if(d<bd){bd=d;best={f:f.i,j,x:o.x+18,y:o.y}}})}return best}
+function farmerDo(f,j){const q=G.fz[f][j],l=farmLv();if(q.s===1&&!q.w)for(let k=0;k<6;k++)burst(FARMS[f].plots[j].x+(R()-.5)*14,FARMS[f].plots[j].y-16,"#7ad8ff",2,.4,0,40);
+ else if(q.s===2&&l>=3)G.bau[f]=Math.min(999,G.bau[f]+1+(R()*3|0));else if(!(q.s===0&&l>=5))return;plotApply(f,j)}
+function farmWork(v,dt){const l=farmLv(),sp=(l>=7?90:45)*dt;let job=v.job;
+ if(!job){v.wt-=dt;if(v.wt<=0){v.wt=.5;job=v.job=farmerJob(v);v.work=0}}
+ const gx=job?job.x:v.hx,gy=job?job.y:v.hy;
+ if(Math.hypot(v.x-gx,v.y-gy)>12){walkTo(v,gx,gy,sp);return}v.wx=v.wy=0;if(!job)return;
+ v.work+=dt;if(v.work<(l>=7?.8:1.8))return;v.job=null;v.wt=0;if(NET.mode==="client")return;
+ if(l>=10)for(let j=0;j<NPLOT;j++)farmerDo(job.f,j);else farmerDo(job.f,job.j)}
+/* ===== Quest do fazendeiro (paralela à principal) ===== */
+const FQ=[["talk","Fale com o Fazendeiro, na Erva Curativa"],["plant","Plante a Erva Curativa"],["water","Regue a plantação"],["harvest","Colha quando amadurecer"],["store","Guarde a colheita no Baú (praça)"],["take","Pegue do Baú"],["eat","Coma a Erva: abra a mochila [B]"],["upgrade","Compre Fazendas no cristal (nível 10)"],["juice","Faça um suco (3 frutas iguais)"],["cook","Cozinhe um prato (2 + 2 frutas)"]];
+const fqIs=(p,ev)=>FQ[p.fq]&&FQ[p.fq][0]===ev;
+function fqDo(p,ev){if(!fqIs(p,ev))return;const n=++p.fq,gold=20*n;gain(p,p.lv>=MAXLV?0:20+n*15);if(NET.mode==="client")netHit(-3,gold,92);else G.cr+=gold;
+ sfx("chest");say("Fazendeiro: muito bem! +"+gold+" ouro. "+(FQ[n]?"Agora: "+FQ[n][1]+".":"Você já sabe tudo da fazenda!"));saveDirty=1}
+const nearFarmer=p=>{const v=FARMERS[0];return!!v&&Math.hypot(p.x-v.x,p.y-v.y)<40};
+function farmerTalk(p){sfx("ok");if(fqIs(p,"talk")){say("Fazendeiro: “Oi! Quer aprender a plantar? Aperte o botão de ação perto de um canteiro.”");p.fq=1;saveDirty=1;return}
+ say(FQ[p.fq]?"Fazendeiro: “"+FQ[p.fq][1]+".”":"Fazendeiro: “A plantação agradece!”")}
+/* passos que já estão cumpridos por outro caminho */
+function fqTick(p){if(fqIs(p,"upgrade")&&farmLv()>=1)fqDo(p,"upgrade");if((fqIs(p,"water")&&farmLv()>=1&&!G.fz[0].some(q=>q.s===1&&!q.w)&&G.fz[0].some(q=>q.s))||(fqIs(p,"harvest")&&p.bag[0]>0))fqDo(p,p.fq===2?"water":"harvest")}
+/* texto da quest abaixo do botão de teleporte e seta no alvo */
+function fqHud(p){const s=FQ[p.fq];if(!s||G.ch<2)return;const t="🌱 "+s[1],w=Math.min(300,t.length*7.2+16);rr(8,108,w,22,5);X.fillStyle="rgba(30,40,20,.85)";X.fill();X.strokeStyle="#8ad86a";X.lineWidth=1;X.stroke();txt(t,16,124,"#d8ffc0",15)}
+function fqMark(){const p=PL[0];if(!p||state!=="play"||!FQ[p.fq])return;const ev=FQ[p.fq][0];let t=null;
+ if(ev==="talk")t=FARMERS[0];else if(ev==="store"||ev==="take")t=chestPos();else if(ev==="plant"||ev==="water"||ev==="harvest")t=FARMS[0].plots[1];else if(ev==="upgrade")t={x:cpX,y:cpY-20};
+ if(!t)return;const y=t.y-52+Math.sin(time*5)*4;txt(ev==="talk"?"!":"▼",t.x+ox,y+oy,"#8aff6a",ev==="talk"?30:22,"center")}
 /* crescimento (só quem hospeda): sem regar, na metade da velocidade */
 function farmTick(dt){if(NET.mode==="client")return;G.fz.forEach((f,i)=>{for(const q of f)if(q.s===1){q.t+=dt/CROPS[i].grow*(q.w?1:.5);if(q.t>=1){q.t=1;q.s=2;saveDirty=1}}})}
 /* o que o botão de ação faz perto de um pé */
@@ -1468,17 +1492,17 @@ function plotApply(f,j){const q=G.fz[f]?.[j];if(!q||!farmOpen(f))return;
 function farmAct(p){const a=plotAt(p);if(!a)return false;const c=CROPS[a.f];
  if(a.op==="Colher"){const n=1+(R()*3|0);p.bag[a.f]=Math.min(999,p.bag[a.f]+n);num(a.x,a.y-20,"+"+n+" "+c.n,c.c);sfx("coin")}
  else{sfx(a.op==="Plantar"?"devour":"ui");if(a.op==="Regar")for(let k=0;k<10;k++)burst(a.x+(R()-.5)*16,a.y-18,pk(["#7ad8ff","#bff4ff"]),2,.4,(R()-.5)*30,40)}
- plotApply(a.f,a.j);if(NET.mode==="client")netHit(-3,a.f*10+a.j,95);return true}
+ plotApply(a.f,a.j);if(a.f===0)fqDo(p,a.op==="Plantar"?"plant":a.op==="Regar"?"water":"harvest");if(NET.mode==="client")netHit(-3,a.f*10+a.j,95);return true}
 /* Baú do mundo (perto da praça) e mochila de cada jogador */
 const chestPos=()=>({x:cpX+3*T,y:cpY-4*T});
 const nearChest=p=>{const c=chestPos();return Math.hypot(p.x-c.x,p.y-c.y)<44};
 function chestMove(p,dir){let moved=0;for(let i=0;i<NCROP;i++){const from=dir>0?p.bag:G.bau,to=dir>0?G.bau:p.bag,n=Math.min(from[i],999-to[i],399);if(n<=0)continue;from[i]-=n;to[i]+=n;moved+=n;if(NET.mode==="client")netHit(-3,i*400+n,dir>0?94:93)}
- if(moved){saveDirty=1;sfx("chest");say(dir>0?"Guardado no Baú: "+moved+".":"Você pegou "+moved+" do Baú.")}else sfx("hurt")}
+ if(moved){saveDirty=1;sfx("chest");say(dir>0?"Guardado no Baú: "+moved+".":"Você pegou "+moved+" do Baú.");fqDo(p,dir>0?"store":"take")}else sfx("hurt")}
 /* pedidos vindos de quem não hospeda */
-function farmNet(d,ef){if(ef===95){plotApply(d/10|0,d%10);return}const i=d/400|0,n=d%400;if(i>=NCROP)return;G.bau[i]=clamp(G.bau[i]+(ef===94?n:-n),0,999)}
+function farmNet(d,ef){if(ef===92){G.cr+=d;return}if(ef===95){plotApply(d/10|0,d%10);return}const i=d/400|0,n=d%400;if(i>=NCROP)return;G.bau[i]=clamp(G.bau[i]+(ef===94?n:-n),0,999)}
 let bagOwner=null;
 function eat(p,i){if(p.bag[i]<=0||p.dead>0)return;if(i!==0){say("O efeito das frutas chega na próxima atualização. Guarde as suas!");sfx("hurt");return}
- if(p.hp>=mhp(p)){say("Sua vida já está cheia.");return}p.bag[0]--;const g=Math.round(mhp(p)*.3);p.hp=Math.min(mhp(p),p.hp+g);num(p.x,p.y-30,"+"+g,"#7aff7a");sfx("devour");saveDirty=1}
+ if(p.hp>=mhp(p)&&!fqIs(p,"eat")){say("Sua vida já está cheia.");return}p.bag[0]--;const g=Math.round(mhp(p)*.3);p.hp=Math.min(mhp(p),p.hp+g);num(p.x,p.y-30,"+"+g,"#7aff7a");sfx("devour");saveDirty=1;fqDo(p,"eat")}
 function bagItems(){const p=bagOwner,a=[];CROPS.forEach((c,i)=>{if(p.bag[i])a.push({t:(i?c.n:"Comer "+c.n)+" × "+p.bag[i],act:()=>eat(p,i)})});a.push({t:"Fechar",act:()=>{state="play"}});return a}
 function chestItems(){const p=bagOwner,sum=a=>a.reduce((s,n)=>s+n,0);return[{t:"Guardar tudo da mochila ("+sum(p.bag)+")",act:()=>chestMove(p,1)},{t:"Pegar tudo do Baú ("+sum(G.bau)+")",act:()=>chestMove(p,-1)},{t:"Fechar",act:()=>{state="play"}}]}
 function farmScreen(){const chest=state==="chest",items=chest?chestItems():bagItems(),h=items.length*30+(chest?150:64),y=Math.max(8,(VH-h)/2);
@@ -1504,7 +1528,8 @@ function farmDraw(){for(const f of FARMS){const x=f.x*T,y=f.y*T;if(Math.abs(x-ca
   const lb=CROPS[f.i].n+(open?"":" · nível "+f.i*10),w=lb.length*7+14,sx=f.cx-w/2;blk(f.cx-1,y-40,3,12,"#5a3a1e");blk(sx,y-54,w,16,"#1a120c");blk(sx+1,y-53,w-2,14,open?"#8a5a2e":"#4a4038");
   txt(lb,f.cx+ox,y-41+oy,open?"#ffe7a0":"#b8b0a0",15,"center")}
  const c=chestPos();shadow(c.x,c.y+8,16);blk(c.x-14,c.y-12,28,20,"#1a120c");blk(c.x-13,c.y-11,26,8,"#a86a30");blk(c.x-13,c.y-3,26,10,"#8a5224");blk(c.x-13,c.y-4,26,2,"#e8c25a");blk(c.x-3,c.y-6,6,7,"#ffd84a");txt("Baú",c.x+ox,c.y+oy-18,"#ffe7a0",14,"center");
- if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearChest(p)?"Abrir Baú":a?a.op:"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
+ if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");fqMark();
+ if(state==="play")for(const p of PL){const a=plotAt(p),lb=nearChest(p)?"Abrir Baú":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
 /* atalhos de teste, só quando o jogo é aberto pelo arquivo no computador */
 if(location.protocol==="file:")addEventListener("keydown",e=>{if(state!=="play")return;
  if(e.code==="F8"){for(const p of PL){p.lv=Math.min(MAXLV,p.lv+10);p.bag=p.bag.map(n=>Math.min(999,n+5))}G.cr+=1000;say("Teste: +10 níveis, +5 de cada item, +1000 ouro")}
@@ -1662,7 +1687,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
    if(p.run&&R()<.4)burst(p.x-p.fx*10,p.y+8,PCOL[p.col],3,.3,-p.fx*40,-R()*20)}
   if(inp.dash&&p.dcd<=0){p.dsh=.18+.04*S(p,"def7");p.dcd=.7*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
   if(inp.fp)cycleCos(p,-1);if(inp.fn)cycleCos(p,1);if(inp.sp)cycleSum(p,1);if(inp.sn)cycleSum(p,2);
-  if(inp.act){if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
+  if(inp.act){if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
   if(inp.heal)healSpell(p)}
  else{p.mv=0;p.run=0}
  if(p.dsh>0){p.dsh-=dt;mv(p,p.fx*430*dt,p.fy*430*dt);burst(p.x,p.y-4,PCOL[p.col],5,.25,(R()-.5)*30,(R()-.5)*30)}
@@ -1824,7 +1849,7 @@ function updFx(dt){updAllyZ(dt);
 let party=0;
 function syncResidents(){const have=new Set(villagers.filter(v=>v.t).map(v=>v.t));for(let t=1;t<NF;t++){if(have.has(t)||!PL.some(p=>p.own[t]))continue;const a=R()*6.283,r=(4+R()*9)*T;
  const x=cpX+Math.cos(a)*r,y=cpY+Math.sin(a)*r*.8;villagers.push({t,x,y,hx:x,hy:y,wx:0,wy:0,wt:R()*2,fl:0,ph:R()*6,fly:!!MT[t].fl})}}
-function updVillagers(dt){regrowTick();if(G.ch>=2)baseHealTick(dt);farmTick(dt);for(const v of FARMERS)farmWork(v,dt);if((time*2|0)!==((time-dt)*2|0)){syncResidents();if(G.ch>=2){syncGuards();styleSlimes()}}if(G.ch>=2)applyCityTiles();updCoins(dt);
+function updVillagers(dt){regrowTick();if(G.ch>=2)baseHealTick(dt);farmTick(dt);for(const v of FARMERS)farmWork(v,dt);for(const p of PL)fqTick(p);if((time*2|0)!==((time-dt)*2|0)){syncResidents();if(G.ch>=2){syncGuards();styleSlimes()}}if(G.ch>=2)applyCityTiles();updCoins(dt);
  const dj=e=>{const c=COS[e];return c&&c.dance};party=[...PL.filter(p=>p.dead<=0).map(p=>[p.x,p.y,p.djB!==undefined?DJ_SKIN():p.skin]),...NET.remote.filter(r=>!r.dead).map(r=>[r.x,r.y,r.djB!==undefined?DJ_SKIN():r.w])].some(([x,y,s])=>dj(s)&&Math.hypot(x-cpX,y-cpY)<16*T)?1:0;
  /* cidade: moradores passeiam em volta; com alerta de invasão correm para os postos ao redor do cristal e defendem; na festa, dançam perto do cristal */
  const alert=G.ch>=2&&G.wave>=5&&(G.inv||(G.it||0)<=INV_WARN);
@@ -2044,7 +2069,9 @@ const CITY=[
  {k:"heal",n:"Templo",c:[40,170,400],d:["Cura 5/s perto do cristal","Cura 10/s","Cura 20/s e o cristal se regenera fora da invasão","Cura 25/s","Cura 30/s","Escudo sagrado: o cristal recebe -30% de dano","Cura 40/s","Bênção: você renasce na cidade","Pulso do cristal: empurra e fere quem chega perto","Explosão de luz quando o cristal fica com menos de 25%"]},
  {k:"house",n:"Moradias e mercado",c:[50,180,440],d:["Barro: +20% de ouro","Madeira: +40% de ouro","Toras e praça: +70% de ouro","Madeira reforçada: +85% de ouro","Pedra; juros: +3% do ouro guardado a cada onda","Pedra talhada e anexos: +115% de ouro","Ameias e bandeiras: +130% de ouro","Granito; mercado: construções 15% mais baratas","Basalto e lampiões: +160% de ouro","Obsidiana e grande praça: +200% de ouro"]},
  {k:"smith",n:"Ferreiro",c:[70,210,500],d:["Forja: defensores +25% de dano","Aço: +50%","Armas encantadas: +100%","+125%","+150%","Crítico: defensores com 15% de chance de dano dobrado","+200%","+225%","+250%","Armas lendárias: +300% de dano"]},
- {k:"moat",n:"Fosso",c:[90,240,520],d:["Fosso com pontes (precisa da muralha de obsidiana)","Ponte de pedra","Água encantada: lentos na ponte","Fosso mais largo e fundo","Armadilhas de espinhos na ponte","Ponte reforçada","Óleo fervente nos portões a cada 6s","Armadilhas de gelo na ponte","Correnteza: lentidão maior","Fosso profundo: armadilhas e óleo com dano dobrado"]}];
+ {k:"moat",n:"Fosso",c:[90,240,520],d:["Fosso com pontes (precisa da muralha de obsidiana)","Ponte de pedra","Água encantada: lentos na ponte","Fosso mais largo e fundo","Armadilhas de espinhos na ponte","Ponte reforçada","Óleo fervente nos portões a cada 6s","Armadilhas de gelo na ponte","Correnteza: lentidão maior","Fosso profundo: armadilhas e óleo com dano dobrado"]},
+ {k:"farm",n:"Fazendas",c:[60,200,480],d:["Libera Maçã; o fazendeiro passa a regar","Libera Cajá","Libera Laranja; o fazendeiro colhe e leva ao Baú","Libera Banana","Libera Mamão; o fazendeiro planta","Libera Melancia","Libera Cacau; o fazendeiro fica mais rápido","Libera Açaí","Libera Pera","Libera Uva; o fazendeiro cuida do canteiro todo de uma vez"]}];
+const farmNeed=l=>10*(l+1);
 const NCITY=CITY.length,CK={};CITY.forEach((c,i)=>CK[c.k]=i);
 const cl=k=>G.vup[CK[k]]|0,clv=k=>Math.min(3,cl(k));/* clv = nível do visual (até 3) */
 const WALL_HP=[0,700,2200,5200,7500,10000,13000,16500,20500,25000,30000],HEAL_R=[0,5,10,20,25,30,35,40,45,50,60],GOLD_M=[1,1.2,1.4,1.7,1.85,2,2.15,2.3,2.45,2.6,3],SMITH_M=[1,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.1];
@@ -2299,7 +2326,7 @@ function cityTick(dt){if(G.ch<2)return;applyCityTiles();syncGuards();styleSlimes
  else if(!mons.some(m=>m.inv)){if(G.iw>=INV_WAVES)endInvasion();else if(!G.iwT){G.iwT=WAVE_GAP;/* quem caiu na onda só volta agora, entre uma onda e outra */const kd=villagers.filter(v=>v.ko).length;reviveDefenders();if(kd)say(kd+" defensores caídos voltaram para a próxima onda.");const j=cl("house")>=5?Math.round(G.cr*.03):0;G.cr+=j;say("Onda "+G.iw+" vencida! A próxima chega em 10 segundos."+(j?" Juros: +"+j+" ouro.":""))}else{G.iwT-=dt;if(G.iwT<=0){G.iw++;startInvWave()}}}
  if(G.vhp<=0){const lost=Math.floor(G.cr*.25);G.cr-=lost;villageFall();G.inv=0;G.wact=0;G.iw=0;G.it=INV_EVERY;G.warned=0;reviveDefenders();say("O cristal foi destruído e a cidade perdeu "+lost+" de ouro… o cristal se refez, mas a muralha precisa de conserto. Próxima invasão em 15 minutos.")}}
 /* construir: quem hospeda aplica (pedidos dos outros jogadores chegam pela rede) */
-function cityUpgrade(i){if(i===99)return;const u=CITY[i];if(!u)return;if(u.k==="moat"&&cl("wall")<10)return;const l=G.vup[i]|0,c=costOf(u,l);if(l>=LMAX||G.cr<c)return;G.cr-=c;G.vup[i]=l+1;if(u.k==="wall")G.vhp+=WALL_HP[l+1]-WALL_HP[l];sfx("chest");showBanner(u.n.toUpperCase()+" NÍVEL "+(l+1));saveDirty=1}
+function cityUpgrade(i){if(i===99)return;const u=CITY[i];if(!u)return;if(u.k==="moat"&&cl("wall")<10)return;const l=G.vup[i]|0,c=costOf(u,l);if(u.k==="farm"&&topLv()<farmNeed(l))return;if(l>=LMAX||G.cr<c)return;G.cr-=c;G.vup[i]=l+1;if(u.k==="wall")G.vhp+=WALL_HP[l+1]-WALL_HP[l];sfx("chest");showBanner(u.n.toUpperCase()+" NÍVEL "+(l+1));saveDirty=1}
 const cityName=()=>(PL[0]&&PL[0].vn)||(!NET.foreign&&G.vname)||"Vila dos Slimes";
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 /* ===== Multijogador online (PeerJS): quem entra primeiro vira o servidor ===== */
@@ -3014,7 +3041,7 @@ function hud(){const multi=PL.length>1,gl=goal();
  if(boss){const t=MT[boss.t],bw=multi?188:280,bx=VW/2-bw/2;frame(bx,ty,bw,28);txt("Nv "+(boss.lv||1)+" "+(boss.boss2?"Chefe ":"")+t.n+(boss.rage?" · FÚRIA":""),VW/2,ty+14,PL[0]?TIER_COL[lvTier((boss.lv||1)-PL[0].lv)]:"#ff9ab8",17,"center");bar(bx+8,ty+18,bw-16,5,boss.hp/boss.mhp,"#ff3a7a","#ffb0c8");ty+=32}
  if(zoneT>0){X.globalAlpha=clamp(zoneT,0,1);txt("— "+zoneName+" —",VW/2,ty+20,"#ffffff",20,"center");X.globalAlpha=1;ty+=30}
  const msgY=ty+10;
- if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);if(showMM)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
+ if(!multi){panel(PL[0],8,8);teleBtn(PL[0],8,74);fqHud(PL[0]);if(showMM)minimap(VW-178,8,PL[0].x,PL[0].y);if(MODE==="cel"){/* no celular, cada quadrado fica do tamanho do botão DASH (se couber entre o joystick e os botões) */const s=clamp((VW/2-190)/229,.62,1.42);wheels(PL[0],VW/2,VH-28-48*s,s)}else wheels(PL[0],VW/2,VH-54,1);msgBox(0,msgY,Math.min(VW-120,560))}
  else{PL.forEach(p=>{const right=p.slot%2===1,bottom=p.slot>=2,x=right?VW-220:8;if(!bottom){panel(p,x,8);wheels(p,x+106,8+60+30,.5)}else{panel(p,x,VH-68);wheels(p,x+106,VH-68-34,.5)}});
   if(showMM)minimap(VW/2-85,ty+(zoneT>0?28:0),camx+VW/2,camy+VH/2);msgBox(64,Math.max(ty+(showMM?100:8),170),VW-128)}
  if(savedT>0){X.globalAlpha=clamp(savedT,0,1);txt("Jogo salvo",VW-8,VH-8,"#a8ffb8",16,"right");X.globalAlpha=1}
@@ -3131,7 +3158,7 @@ function overlay(){if(state==="worldmap"){worldMap();return}X.fillStyle="rgba(8,
  if(state==="tree")treeScreen();
  if(state==="bag"||state==="chest")farmScreen();
  if(state==="upgrade"){win(70,30,500,440,"Cristal Central · Construções");closeBtn(544,33,()=>{state="play"});txt("“O ouro dos monstros constrói "+cityName()+".” Ouro: "+G.cr,VW/2,74,"#ffd84a",17,"center");
-  menuList(upgItems(),VW/2,108,menuSel,440);const u=CITY[menuSel];if(u){const l=G.vup[menuSel]|0;txt(l>=LMAX?"Nível máximo: "+u.d[LMAX-1]:"Próximo nível: "+u.d[l],VW/2,412,"#e8dcc0",16,"center");if(l)txt("Agora: "+u.d[l-1],VW/2,434,"#a89878",15,"center")}}
+  menuList(upgItems(),VW/2,108,menuSel,440);const u=CITY[menuSel];if(u&&upgItems().length<=10){const l=G.vup[menuSel]|0;txt(l>=LMAX?"Nível máximo: "+u.d[LMAX-1]:"Próximo nível: "+u.d[l],VW/2,412,"#e8dcc0",16,"center");if(l)txt("Agora: "+u.d[l-1],VW/2,434,"#a89878",15,"center")}}
  if(state==="naming"){win(90,150,460,200,"Vila dos Slimes");txt(G.ch>=2?"Dê o seu nome à cidade":"Os slimes te receberam como herói!",VW/2,194,"#ffe7a0",23,"center");txt("Que nome terá a vila? (só você vê este nome)",VW/2,218,"#e8dcc0",19,"center");
   rr(160,232,320,34,4);X.fillStyle="rgba(232,220,192,.95)";X.fill();X.font="24px "+FT;X.fillStyle="#2a1e10";X.textAlign="center";X.fillText(nameBuf+(Math.sin(time*8)>0?"_":""),VW/2,256);X.textAlign="left";
   /* tocar na caixa abre o teclado do celular; as setas sorteiam um nome */
@@ -3235,7 +3262,7 @@ addEventListener("pointerup",()=>{if(wantNF&&state==="naming"){wantNF=0;nmFocus(
 function confirmVillage(){if(NMI)NMI.blur();const nm=nameBuf.trim().slice(0,16)||VNAMES[0];for(const p of PL)p.vn=nm;if(!G.vname&&!NET.foreign)G.vname=nm;state="play";showBanner(nm.toUpperCase());sfx("lvl");saveDirty=1;
  if(G.ch>=2){say("Agora a cidade se chama "+nm+" para você. Os outros jogadores veem o nome que eles mesmos escolheram.");return}
  G.vname=nm;G.ch=2;G.wave=1;G.wt=25;G.wact=0;G.vhp=vmax();say("Os slimes comemoram: bem-vindo a "+nm+"! Os orcs atacam em 25s. Use o cristal central para melhorar a vila.")}
-function upgItems(){const items=CITY.map((u,i)=>{const l=G.vup[i]|0,c=costOf(u,l),lock=u.k==="moat"&&cl("wall")<10;return{t:u.n+" · Nv "+l+(lock?" · precisa da muralha nível 10":l>=LMAX?" · máximo":" → "+(l+1)+" · "+c+" ouro"),dim:lock||l>=LMAX||G.cr<c,act:()=>{if(lock||l>=LMAX||G.cr<c){sfx("hurt");return}
+function upgItems(){const items=CITY.map((u,i)=>{const l=G.vup[i]|0,c=costOf(u,l),lock=(u.k==="moat"&&cl("wall")<10)||(u.k==="farm"&&l<LMAX&&PL[0].lv<farmNeed(l));return{t:u.n+" · Nv "+l+(lock?u.k==="farm"?" · precisa de nível "+farmNeed(l):" · precisa da muralha nível 10":l>=LMAX?" · máximo":" → "+(l+1)+" · "+c+" ouro"),dim:lock||l>=LMAX||G.cr<c,act:()=>{if(lock||l>=LMAX||G.cr<c){sfx("hurt");return}
   if(NET.mode==="client"){netHit(-2,i,98);sfx("ok");say("Pedido enviado: "+u.n+" nível "+(l+1)+". O ouro sai do tesouro da cidade.");return}cityUpgrade(i)}}});
  {const L=rbTargets();if(L.length){const f=L.reduce((a,q)=>a+q.f*(q.w?1:2),0),n=L.reduce((a,q)=>a+(q.w?1:2),0);items.push({t:(G.inv||G.wact?"Reconstrução: começa quando a invasão acabar":"Guardas reconstruindo a cidade… "+Math.round(100*f/n)+"%"),dim:1,act:()=>sfx("ui")})}}
  return[...items,{t:"Renomear a cidade (só você vê)",act:()=>{state="naming";nameBuf=PL[0].vn||"";nameSel=0;sfx("ok")}},{t:"Fechar",act:()=>{state="play"}}]}
