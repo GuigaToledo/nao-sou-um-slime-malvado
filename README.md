@@ -10,6 +10,12 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.38.0
+
+- Botão **Fazer Tudo** na cozinha: faz de uma vez todas as unidades que as frutas permitem.
+- O **fazendeiro** leva o que colheu até o Baú (na porta de casa) e segue para a próxima plantação liberada.
+- Para **entrar e sair de casa** é só passar pela porta.
+
 ## Novidades da v3.37.0
 
 - A **fusão total** agora funciona com qualquer visual e soma as habilidades dele. O botão **R** continua usando o poder do visual na hora.

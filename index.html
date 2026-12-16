@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.37.0";
+const VERSION="v3.38.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1460,16 +1460,20 @@ function buildFarms(){FARMS=[];FARMERS=[];FREG=[];
 const nearFarm=(x,y)=>FARMS.some(f=>Math.hypot(x-f.cx,y-f.cy)<9*T);
 /* ===== Fazendeiro: depois da primeira colheita da quest ele faz tudo (planta, rega, aduba, colhe e leva ao Baú) ===== */
 const farmerOn=()=>PL.some(p=>p.fq>=4);
-function farmerJob(v){if(!farmerOn())return null;let best=null,bd=1e18;for(const f of FARMS){if(!farmOpen(f.i))continue;f.plots.forEach((o,j)=>{const q=G.fz[f.i][j],ok=(q.s===1&&!q.w)||(q.s===2&&!q.g)||q.s===0||(q.s===1&&q.w&&!q.a);
+function farmerJob(v){if(!farmerOn())return null;let best=null,bd=1e18;for(let k=0;k<NCROP&&!best;k++){const f=FARMS[((v.next|0)+k)%NCROP];if(!f||!farmOpen(f.i))continue;f.plots.forEach((o,j)=>{const q=G.fz[f.i][j],ok=(q.s===1&&!q.w)||(q.s===2&&!q.g)||q.s===0||(q.s===1&&q.w&&!q.a);
  if(!ok)return;const d=(q.s===2?0:q.s===1?(q.w?9e5:3e5):6e5)+Math.hypot(v.x-o.x,v.y-o.y);if(d<bd){bd=d;best={f:f.i,j,x:f.x*T+(j%3<2?-28:150),y:o.y}}})}return best}
 function farmerDo(f,j){const q=G.fz[f][j];if(q.s===1&&!q.w)for(let k=0;k<6;k++)burst(FARMS[f].plots[j].x+(R()-.5)*14,FARMS[f].plots[j].y-16,"#7ad8ff",2,.4,0,40);
- else if(q.s===2&&!q.g)G.bau[f]=Math.min(999,G.bau[f]+1+(R()*3|0));else if(!(q.s===0||(q.s===1&&q.w&&!q.a)))return;plotApply(f,j)}
+ else if(q.s===2&&!q.g){const v=FARMERS[0];v.carry=v.carry||cropBag();v.carry[f]+=1+(R()*3|0)}else if(!(q.s===0||(q.s===1&&q.w&&!q.a)))return;plotApply(f,j)}
+/* o Baú fica dentro de casa: ele leva o cesto até a porta */
+const hauling=v=>!!(v.carry&&v.carry.some(n=>n));
 function farmWork(v,dt){const sp=90*dt;let job=v.job;
+ if(hauling(v)&&!job){const d=houseDoorPos();if(Math.hypot(v.x-d.x,v.y-d.y-6)>14){walkTo(v,d.x,d.y+6,sp);return}
+  v.carry.forEach((n,i)=>G.bau[i]=Math.min(999,G.bau[i]+n));num(d.x,d.y-30,"+"+v.carry.reduce((a,b)=>a+b,0)+" no Baú","#ffd84a");v.carry=null;v.wx=v.wy=0;v.wt=.3;saveDirty=1;return}
  if(!job){v.wt-=dt;if(v.wt<=0){v.wt=.5;job=v.job=farmerJob(v);v.work=0}}
  const gx=job?job.x:v.hx,gy=job?job.y:v.hy;
  if(Math.hypot(v.x-gx,v.y-gy)>12){walkTo(v,gx,gy,sp);return}v.wx=v.wy=0;if(!job){v.fl=0;return}v.fl=job.x>FARMS[job.f].cx?1:0;
  v.work+=dt;if(v.work<.8)return;v.job=null;v.wt=0;if(NET.mode==="client")return;
- for(let j=0;j<NPLOT;j++)farmerDo(job.f,j)}
+ for(let j=0;j<NPLOT;j++)farmerDo(job.f,j);v.next=(job.f+1)%NCROP}
 /* ===== Quest do fazendeiro (paralela à principal) ===== */
 const FQ=[["talk","Fale com o Fazendeiro, na Erva Curativa"],["plant","Plante a Erva Curativa"],["water","Regue a plantação"],["harvest","Colha quando amadurecer"],["store","Guarde a colheita no Baú (em casa)"],["take","Pegue do Baú"],["eat","Coma a Erva: abra a mochila [B]"],["upgrade","Compre Fazendas no cristal (nível 10)"],["juice","Faça um suco (3 frutas iguais)"],["cook","Cozinhe um prato (2 + 2 frutas)"]];
 const fqIs=(p,ev)=>FQ[p.fq]&&FQ[p.fq][0]===ev;
@@ -1534,16 +1538,19 @@ function useFood(p,k){if(!(p.food[k]>0)||p.dead>0)return;if(k==="j0"){if(p.pot>0
  say(foodName(k)+": "+foodIds(k).map(i=>BUFF_TXT[i]).join(", ")+".");num(p.x,p.y-34,foodName(k),"#ffe7a0");sfx("lvl");saveDirty=1}
 /* cozinha: marque 1 fruta (suco: 3 iguais), 2 (comida: 2 de cada) ou 3 (receita secreta: 1 de cada) */
 let cookSel=[];
-function cook(p){const a=cookSel.slice().sort((x,y)=>x-y),n=a.length;if(!n){say("Marque de 1 a 3 frutas.");sfx("hurt");return}
+/* quantas unidades dá para fazer com o que está marcado */
+const cookMax=p=>{const n=cookSel.length;return n?Math.min(...cookSel.map(i=>Math.floor(p.bag[i]/[0,3,2,1][n]))):0};
+function cook(p,all){const a=cookSel.slice().sort((x,y)=>x-y),n=a.length;if(!n){say("Marque de 1 a 3 frutas.");sfx("hurt");return}
  if(n>1&&a.includes(0)){say("A Erva Curativa só vira poção, sozinha.");sfx("hurt");return}
  const need=[0,3,2,1][n],k="0jcs"[n]+a.join("-");
  if(n===3&&!SECRETS[a.join("-")]){say("Essas três frutas não combinam… nada foi gasto.");sfx("hurt");return}
  if(a.some(i=>p.bag[i]<need)){say("Faltam frutas: são "+need+" de cada.");sfx("hurt");return}
- for(const i of a)p.bag[i]-=need;p.food[k]=Math.min(99,(p.food[k]||0)+1);cookSel=[];
+ const q=all?Math.min(cookMax(p),99-(p.food[k]||0)):Math.min(1,99-(p.food[k]||0));if(q<1){say("A mochila não leva mais que 99 desse item.");sfx("hurt");return}
+ for(const i of a)p.bag[i]-=need*q;p.food[k]=(p.food[k]||0)+q;cookSel=[];
  const novo=(n===3||RECIPES[a.join("-")])&&!p.rec.includes(k);if(novo){p.rec.push(k);showBanner("RECEITA DESCOBERTA!")}
- say("Pronto: "+foodName(k)+". Está na mochila.");sfx("chest");saveDirty=1;fqDo(p,n===1?"juice":"cook")}
+ say("Pronto: "+q+" × "+foodName(k)+". Está na mochila.");sfx("chest");saveDirty=1;fqDo(p,n===1?"juice":"cook")}
 function cookItems(){const p=bagOwner,a=[];for(let i=0;i<NCROP;i++)if(p.bag[i]){const on=cookSel.includes(i);a.push({t:(on?"[x] ":"[ ] ")+CROPS[i].n+" × "+p.bag[i],act:()=>{if(on)cookSel.splice(cookSel.indexOf(i),1);else if(cookSel.length<3)cookSel.push(i)}})}
- const n=cookSel.length;a.push({t:n===1?(cookSel[0]===0?"Fazer Poção verde (usa 3)":"Fazer suco (usa 3)"):n===2?"Cozinhar (usa 2 de cada)":n===3?"Tentar receita secreta":a.length?"Marque de 1 a 3 frutas":"Você não tem frutas",act:()=>cook(p)},{t:"Fechar",act:()=>{state="play"}});return a}
+ const n=cookSel.length;a.push({t:n===1?(cookSel[0]===0?"Fazer Poção verde (usa 3)":"Fazer suco (usa 3)"):n===2?"Cozinhar (usa 2 de cada)":n===3?"Tentar receita secreta":a.length?"Marque de 1 a 3 frutas":"Você não tem frutas",act:()=>cook(p)});if(n&&cookMax(p)>0)a.push({t:"Fazer Tudo ("+cookMax(p)+" de uma vez)",act:()=>cook(p,true)});a.push({t:"Fechar",act:()=>{state="play"}});return a}
 function bagItems(){const p=bagOwner,a=[];CROPS.forEach((c,i)=>{if(p.bag[i])a.push({ic:["f",i],n:p.bag[i],t:"Comer "+c.n+" · "+BUFF_TXT[i],act:()=>eat(p,i)})});
  goldBag(p,a);for(const k in p.food)a.push({ic:["d",k],n:p.food[k],t:foodName(k)+" · "+(k==="j0"?"regeneração em dobro (bebe sozinho)":foodIds(k).map(i=>BUFF_TXT[i]).join(", ")),act:()=>useFood(p,k)});a.push({t:"Fechar",act:()=>{state="play"}});return a}
 function eat(p,i){if(p.bag[i]<=0||p.dead>0)return;
@@ -1579,6 +1586,10 @@ function moveTo(p,x,y){p.x=x;p.y=y;for(const s of[p.su,p.su2])if(s){s.x=x+16;s.y
 /* a câmera é uma só: na mesma tela, todos entram e saem juntos */
 function houseDoor(p){const out=!!p.in;PL.forEach((q,i)=>{if(out){const d=houseDoorPos();q.in=0;moveTo(q,d.x+i*14,d.y+22)}else{const e=exitPos();q.in=1;moveTo(q,e.x+i*18-9,e.y-30)}});zoneT=0;sfx("ui");updCam();
  say(out?"Você saiu de casa.":HOUSE_N[houseStage()]+": Baú, cozinha, mesa de sucos e livro de receitas.")}
+/* entra andando para cima na porta; sai andando para baixo na saída */
+function doorStep(p){if(state!=="play"||p.dead>0||!p.mv)return;
+ if(p.in){const e=exitPos();if(p.fy>.3&&p.y>=e.y-4&&Math.abs(p.x-e.x)<26)houseDoor(p)}
+ else if(G.ch>=2){const d=houseDoorPos();if(p.fy<-.3&&Math.abs(p.x-d.x)<16&&p.y<=d.y+6&&p.y>=d.y-18)houseDoor(p)}}
 function houseClamp(p){if(!p.in)return;const r=room();if(Math.abs(p.x-r.x-r.w/2)>24*T||Math.abs(p.y-r.y-r.h/2)>18*T){p.in=0;return}
  for(const e of[p,p.su,p.su2])if(e){e.x=clamp(e.x,r.x+14,r.x+r.w-14);e.y=clamp(e.y,r.y+30,r.y+r.h-8)}}
 /* a casa do lado de fora, em cada fase */
@@ -1878,9 +1889,10 @@ function farmDraw(){for(const f of FARMS){const x=f.x*T,y=f.y*T;if(Math.abs(x-ca
   txt(lb,f.cx+ox,y-41+oy,open?"#ffe7a0":"#b8b0a0",15,"center")}
 
  {const v=FARMERS[0];if(v&&v.job&&v.work>0){const q=G.fz[v.job.f][v.job.j];toolAnim(v.x,v.y+12,v.fl?-1:1,TOOL_OF[plotOp(q)]||"can",TOOL_T*(1-(v.work*1.6)%1),2,.9)}}
+ {const v=FARMERS[0];if(v&&hauling(v)){const x=v.x,y=v.y-18;blk(x-11,y-6,22,10,"#140c08");blk(x-10,y-5,20,8,"#a86a30");blk(x-10,y-1,20,1,"#6a4020");v.carry.map((n,i)=>n?i:-1).filter(i=>i>=0).slice(0,4).forEach((i,k)=>{blk(x-9+k*5,y-10,5,5,CROPS[i].c)})}}
  if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");}
 function hintDraw(){if(!PL[0]?.in){orderDraw();fairDraw();skyDraw()}fqMark();
- if(state==="play")for(const p of PL){const a=plotAt(p),lb=a&&!nearFarmer(p)?a.op+" ("+TOOL_N[TOOL_OF[a.op]]+")":nearFair(p)?"Vender":nearShop(p)?"Decorar":nearOrder(p)?"Entregar":nearDoor(p)?p.in?"Sair":"Entrar":nearBook(p)?"Receitas":nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
+ if(state==="play")for(const p of PL){const a=plotAt(p),lb=a&&!nearFarmer(p)?a.op+" ("+TOOL_N[TOOL_OF[a.op]]+")":nearFair(p)?"Vender":nearShop(p)?"Decorar":nearOrder(p)?"Entregar":nearBook(p)?"Receitas":nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
 /* atalhos de teste, só quando o jogo é aberto pelo arquivo no computador */
 if(location.protocol==="file:")addEventListener("keydown",e=>{if(state!=="play")return;
  if(e.code==="F8"){for(const p of PL){p.lv=Math.min(MAXLV,p.lv+10);p.bag=p.bag.map(n=>Math.min(999,n+5))}G.cr+=1000;say("Teste: +10 níveis, +5 de cada item, +1000 ouro")}
@@ -2039,7 +2051,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
    if(p.run&&R()<.4)burst(p.x-p.fx*10,p.y+8,PCOL[p.col],3,.3,-p.fx*40,-R()*20)}
   if(inp.dash&&p.dcd<=0){p.dsh=DASH_T+.2*S(p,"def7");p.dcd=p.dsh+3*(1-.2*S(p,"def7"));sfx("dash");for(let i=0;i<10;i++)burst(p.x,p.y-6,pk([PCOL[p.col],"#ffffff"]),4,.35,(R()-.5)*120,(R()-.5)*120)}
   if(inp.fp)cycleCos(p,-1);if(inp.fn)cycleCos(p,1);if(inp.sp)cycleSum(p,1);if(inp.sn)cycleSum(p,2);
-  if(inp.act){if(nearDoor(p)){houseDoor(p);inp.atk=0}else if(nearBook(p)){state="book";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(nearFair(p)){state="fair";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearShop(p)){state="shop";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearOrder(p)){deliver(p);inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
+  if(inp.act){if(nearBook(p)){state="book";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearChest(p)){state="chest";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearKitchen(p)){state="cook";bagOwner=p;menuSel=0;cookSel=[];sfx("ui");inp.atk=0}else if(nearFair(p)){state="fair";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearShop(p)){state="shop";bagOwner=p;menuSel=0;sfx("ui");inp.atk=0}else if(nearOrder(p)){deliver(p);inp.atk=0}else if(fqIs(p,"talk")&&nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(farmAct(p)){inp.atk=0}else if(nearFarmer(p)){farmerTalk(p);inp.atk=0}else if(canInteract(p)||villagers.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<50)){interact(p);inp.atk=0}else if(p.cd<=0)attack(p)}
   if(inp.heal)healSpell(p)}
  else{p.mv=0;p.run=0}
  if(p.dsh>0){p.dsh-=dt;mv(p,p.fx*430*dt,p.fy*430*dt);burst(p.x,p.y-4,PCOL[p.col],5,.25,(R()-.5)*30,(R()-.5)*30)}
@@ -3660,7 +3672,7 @@ function updCam(){if(PL[0]&&PL[0].in){const r=room();camx=r.x+r.w/2-VW/2;camy=r.
 const OVER=["sabio","fair","shop","book","cook","bag","chest","pause","tree","upgrade","naming","chend","worldmap"];
 function play(dt){shake=Math.max(0,shake-dt*22);const ctl=state==="play";
  if(ctl){if(KP.KeyN)showMM=showMM?0:1;if(KP.KeyM)SND=SND?0:1;if(KP.KeyT&&PL[0])teleCrystal(PL[0])}
- for(const p of PL){const inp=inputFor(p),c=state==="play";if(c&&inp.pause){state="pause";menuSel=0;sfx("ui")}else if(c&&inp.sabio){sgOpen()}else if(c&&inp.bag){state="bag";bagOwner=p;menuSel=0;sfx("ui")}else if(c&&inp.tree){state="tree";treeOwner=p;treeSel=0;sfx("ui")}if(c&&inp.fus)sgToggle(p);updPlayer(p,dt,inp,c&&state==="play");houseClamp(p)}
+ for(const p of PL){const inp=inputFor(p),c=state==="play";if(c&&inp.pause){state="pause";menuSel=0;sfx("ui")}else if(c&&inp.sabio){sgOpen()}else if(c&&inp.bag){state="bag";bagOwner=p;menuSel=0;sfx("ui")}else if(c&&inp.tree){state="tree";treeOwner=p;treeSel=0;sfx("ui")}if(c&&inp.fus)sgToggle(p);updPlayer(p,dt,inp,c&&state==="play");houseClamp(p);doorStep(p)}
  dayTick(dt);
  if(NET.mode!=="client"){monsterAI(dt);updVillage(dt);respawnTick()}else lerpMons(dt);
  contact(dt);updShots(dt);updEshots(dt);updFx(dt);tickLater(dt);updVillagers(dt);
