@@ -10,6 +10,13 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.39.0
+
+- **Asas novas e animadas**, em estilo anime, em todos os visuais que têm asa.
+- **Dash novo:** o slime vira uma bola de energia com cauda, raios e poeira, por 1,5 segundo.
+
+- **Asas de Morcego** e **Capa do Vampiro** trocaram de poder: o morcego usa o Eco Sônico e o vampiro a mordida que rouba vida.
+
 ## Novidades da v3.38.0
 
 - Botão **Fazer Tudo** na cozinha: faz de uma vez todas as unidades que as frutas permitem.
