@@ -1,6 +1,6 @@
 {
-  "name": "Não sou um Slime Malvado",
-  "short_name": "Slime Malvado",
+  "name": "Não Sou um Slime Malvado",
+  "short_name": "Não Sou um Slime Malvado",
   "description": "Jogo de pixel art no navegador: renasça como um slime e devore monstros.",
   "start_url": "./",
   "scope": "./",

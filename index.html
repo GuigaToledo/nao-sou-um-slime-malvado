@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.34.0";
+const VERSION="v3.35.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1455,25 +1455,26 @@ function buildFarms(){FARMS=[];FARMERS=[];FREG=[];
   FARMS.push({i,x:fx,y:fy,cx:(fx+2)*T,cy:(fy+.5)*T,plots})});
  mons=mons.filter(m=>{if(!nearFarm(m.x,m.y))return true;MIDX.delete(m.id);return false});
  for(let y=RM_Y-2;y<RM_Y+14;y++)for(let x=RM_X-1;x<RM_X+23;x++)map[y][x]=4;
- const f=FARMS[0];FARMERS.push({farm:0,x:f.cx,y:f.cy+20,hx:f.cx,hy:f.cy,wx:0,wy:0,wt:0,fl:0,ph:0,col:2,cs:COS.findIndex(c=>c.n==="Brotinho")})}
+ const f=FARMS[0];FARMERS.push({farm:0,x:f.x*T-30,y:f.cy,hx:f.x*T-30,hy:f.cy,wx:0,wy:0,wt:0,fl:0,ph:0,col:2,cs:COS.findIndex(c=>c.n==="Brotinho")})}
 /* monstros não nascem junto das plantações */
 const nearFarm=(x,y)=>FARMS.some(f=>Math.hypot(x-f.cx,y-f.cy)<9*T);
-/* ===== Fazendeiro: um só, evolui com o upgrade "Fazendas" (1 rega, 3 colhe, 5 planta, 7 mais rápido, 10 o canteiro todo) ===== */
-function farmerJob(v){const l=farmLv();if(!l)return null;let best=null,bd=1e18;for(const f of FARMS){if(!farmOpen(f.i))continue;f.plots.forEach((o,j)=>{const q=G.fz[f.i][j],ok=(q.s===1&&!q.w)||(q.s===2&&l>=3&&!q.g)||(q.s===0&&l>=5);
- if(!ok)return;const d=(q.s===2?0:q.s===1?3e5:6e5)+Math.hypot(v.x-o.x,v.y-o.y);if(d<bd){bd=d;best={f:f.i,j,x:o.x+18,y:o.y}}})}return best}
-function farmerDo(f,j){const q=G.fz[f][j],l=farmLv();if(q.s===1&&!q.w)for(let k=0;k<6;k++)burst(FARMS[f].plots[j].x+(R()-.5)*14,FARMS[f].plots[j].y-16,"#7ad8ff",2,.4,0,40);
- else if(q.s===2&&l>=3&&!q.g)G.bau[f]=Math.min(999,G.bau[f]+1+(R()*3|0));else if(!(q.s===0&&l>=5))return;plotApply(f,j)}
-function farmWork(v,dt){const l=farmLv(),sp=(l>=7?90:45)*dt;let job=v.job;
+/* ===== Fazendeiro: depois da primeira colheita da quest ele faz tudo (planta, rega, aduba, colhe e leva ao Baú) ===== */
+const farmerOn=()=>PL.some(p=>p.fq>=4);
+function farmerJob(v){if(!farmerOn())return null;let best=null,bd=1e18;for(const f of FARMS){if(!farmOpen(f.i))continue;f.plots.forEach((o,j)=>{const q=G.fz[f.i][j],ok=(q.s===1&&!q.w)||(q.s===2&&!q.g)||q.s===0||(q.s===1&&q.w&&!q.a);
+ if(!ok)return;const d=(q.s===2?0:q.s===1?(q.w?9e5:3e5):6e5)+Math.hypot(v.x-o.x,v.y-o.y);if(d<bd){bd=d;best={f:f.i,j,x:f.x*T+(j%3<2?-28:150),y:o.y}}})}return best}
+function farmerDo(f,j){const q=G.fz[f][j];if(q.s===1&&!q.w)for(let k=0;k<6;k++)burst(FARMS[f].plots[j].x+(R()-.5)*14,FARMS[f].plots[j].y-16,"#7ad8ff",2,.4,0,40);
+ else if(q.s===2&&!q.g)G.bau[f]=Math.min(999,G.bau[f]+1+(R()*3|0));else if(!(q.s===0||(q.s===1&&q.w&&!q.a)))return;plotApply(f,j)}
+function farmWork(v,dt){const sp=90*dt;let job=v.job;
  if(!job){v.wt-=dt;if(v.wt<=0){v.wt=.5;job=v.job=farmerJob(v);v.work=0}}
  const gx=job?job.x:v.hx,gy=job?job.y:v.hy;
- if(Math.hypot(v.x-gx,v.y-gy)>12){walkTo(v,gx,gy,sp);return}v.wx=v.wy=0;if(!job)return;
- v.work+=dt;if(v.work<(l>=7?.8:1.8))return;v.job=null;v.wt=0;if(NET.mode==="client")return;
- if(l>=10)for(let j=0;j<NPLOT;j++)farmerDo(job.f,j);else farmerDo(job.f,job.j)}
+ if(Math.hypot(v.x-gx,v.y-gy)>12){walkTo(v,gx,gy,sp);return}v.wx=v.wy=0;if(!job){v.fl=0;return}v.fl=job.x>FARMS[job.f].cx?1:0;
+ v.work+=dt;if(v.work<.8)return;v.job=null;v.wt=0;if(NET.mode==="client")return;
+ for(let j=0;j<NPLOT;j++)farmerDo(job.f,j)}
 /* ===== Quest do fazendeiro (paralela à principal) ===== */
 const FQ=[["talk","Fale com o Fazendeiro, na Erva Curativa"],["plant","Plante a Erva Curativa"],["water","Regue a plantação"],["harvest","Colha quando amadurecer"],["store","Guarde a colheita no Baú (em casa)"],["take","Pegue do Baú"],["eat","Coma a Erva: abra a mochila [B]"],["upgrade","Compre Fazendas no cristal (nível 10)"],["juice","Faça um suco (3 frutas iguais)"],["cook","Cozinhe um prato (2 + 2 frutas)"]];
 const fqIs=(p,ev)=>FQ[p.fq]&&FQ[p.fq][0]===ev;
 function fqDo(p,ev){if(!fqIs(p,ev))return;const n=++p.fq,gold=20*n;gain(p,p.lv>=MAXLV?0:20+n*15);if(NET.mode==="client")netHit(-3,gold,92);else G.cr+=gold;
- sfx("chest");say("Fazendeiro: muito bem! +"+gold+" ouro. "+(FQ[n]?"Agora: "+FQ[n][1]+".":"Você já sabe tudo da fazenda!"));saveDirty=1}
+ sfx("chest");say("Fazendeiro: muito bem! +"+gold+" ouro. "+(n===4?"Agora eu ajudo em todas as fazendas. ":"")+(FQ[n]?"Agora: "+FQ[n][1]+".":"Você já sabe tudo da fazenda!"));saveDirty=1}
 const nearFarmer=p=>{const v=FARMERS[0];return!!v&&Math.hypot(p.x-v.x,p.y-v.y)<40};
 function farmerTalk(p){sfx("ok");if(fqIs(p,"talk")){say("Fazendeiro: “Oi! Quer aprender a plantar? Aperte o botão de ação perto de um canteiro.”");p.fq=1;saveDirty=1;return}
  say(FQ[p.fq]?"Fazendeiro: “"+FQ[p.fq][1]+".”":"Fazendeiro: “A plantação agradece!”")}
@@ -1862,7 +1863,7 @@ function farmDraw(){for(const f of FARMS){const x=f.x*T,y=f.y*T;if(Math.abs(x-ca
   const lb=CROPS[f.i].n+(open?"":" · nível "+f.i*10),w=lb.length*7+14,sx=f.cx-w/2;blk(f.cx-1,y-40,3,12,"#5a3a1e");blk(sx,y-54,w,16,"#1a120c");blk(sx+1,y-53,w-2,14,open?"#8a5a2e":"#4a4038");
   txt(lb,f.cx+ox,y-41+oy,open?"#ffe7a0":"#b8b0a0",15,"center")}
 
- {const v=FARMERS[0];if(v&&v.job&&v.work>0){const q=G.fz[v.job.f][v.job.j];toolAnim(v.x,v.y+12,-1,TOOL_OF[plotOp(q)]||"can",TOOL_T*(1-(v.work*1.6)%1),2,.9)}}
+ {const v=FARMERS[0];if(v&&v.job&&v.work>0){const q=G.fz[v.job.f][v.job.j];toolAnim(v.x,v.y+12,v.fl?-1:1,TOOL_OF[plotOp(q)]||"can",TOOL_T*(1-(v.work*1.6)%1),2,.9)}}
  if(FARMERS[0])txt("Fazendeiro",FARMERS[0].x+ox,FARMERS[0].y+oy+26,"#d8ffc0",13,"center");}
 function hintDraw(){if(!PL[0]?.in){orderDraw();fairDraw();skyDraw()}fqMark();
  if(state==="play")for(const p of PL){const a=plotAt(p),lb=a&&!nearFarmer(p)?a.op+" ("+TOOL_N[TOOL_OF[a.op]]+")":nearFair(p)?"Vender":nearShop(p)?"Decorar":nearOrder(p)?"Entregar":nearDoor(p)?p.in?"Sair":"Entrar":nearBook(p)?"Receitas":nearChest(p)?"Abrir Baú":nearKitchen(p)?"Cozinhar":a?a.op:nearFarmer(p)?"Conversar":"";if(lb)txt("["+kn(p,"act")+"] "+lb,p.x+ox,p.y+oy-44,"#ffffff",16,"center")}}
@@ -2407,7 +2408,7 @@ const CITY=[
  {k:"house",n:"Moradias e mercado",c:[50,180,440],d:["Barro: +20% de ouro","Madeira: +40% de ouro","Toras e praça: +70% de ouro","Madeira reforçada: +85% de ouro","Pedra; juros: +3% do ouro guardado a cada onda","Pedra talhada e anexos: +115% de ouro","Ameias e bandeiras: +130% de ouro","Granito; mercado: construções 15% mais baratas","Basalto e lampiões: +160% de ouro","Obsidiana e grande praça: +200% de ouro"]},
  {k:"smith",n:"Ferreiro",c:[70,210,500],d:["Forja: defensores +25% de dano","Aço: +50%","Armas encantadas: +100%","+125%","+150%","Crítico: defensores com 15% de chance de dano dobrado","+200%","+225%","+250%","Armas lendárias: +300% de dano"]},
  {k:"moat",n:"Fosso",c:[90,240,520],d:["Fosso com pontes (precisa da muralha de obsidiana)","Ponte de pedra","Água encantada: lentos na ponte","Fosso mais largo e fundo","Armadilhas de espinhos na ponte","Ponte reforçada","Óleo fervente nos portões a cada 6s","Armadilhas de gelo na ponte","Correnteza: lentidão maior","Fosso profundo: armadilhas e óleo com dano dobrado"]},
- {k:"farm",n:"Fazendas",c:[60,200,480],d:["Libera Maçã; o fazendeiro passa a regar","Libera Cajá","Libera Laranja; o fazendeiro colhe e leva ao Baú","Libera Banana","Libera Mamão; o fazendeiro planta","Libera Melancia","Libera Cacau; o fazendeiro fica mais rápido","Libera Açaí","Libera Pera","Libera Uva; o fazendeiro cuida do canteiro todo de uma vez"]}];
+ {k:"farm",n:"Fazendas",c:[60,200,480],d:["Libera Maçã","Libera Cajá","Libera Laranja","Libera Banana","Libera Mamão","Libera Melancia","Libera Cacau","Libera Açaí","Libera Pera","Libera Uva"]}];
 const farmNeed=l=>10*(l+1);
 const NCITY=CITY.length,CK={};CITY.forEach((c,i)=>CK[c.k]=i);
 const cl=k=>G.vup[CK[k]]|0,clv=k=>Math.min(3,cl(k));/* clv = nível do visual (até 3) */

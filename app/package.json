@@ -1,6 +1,6 @@
 {
   "name": "slime-malvado",
-  "productName": "Slime Malvado",
+  "productName": "Não Sou um Slime Malvado",
   "version": "1.0.0",
   "description": "Não sou um Slime Malvado para Windows",
   "author": "GuigaToledo",
@@ -11,7 +11,7 @@
     "appId": "io.github.guigatoledo.slime",
     "files": ["main.js", "offline.html"],
     "win": { "target": "nsis" },
-    "nsis": { "oneClick": true, "artifactName": "Slime-Instalador.${ext}", "shortcutName": "Slime Malvado" },
+    "nsis": { "oneClick": true, "artifactName": "Slime-Instalador.${ext}", "shortcutName": "Não Sou um Slime Malvado" },
     "publish": { "provider": "github", "owner": "GuigaToledo", "repo": "nao-sou-um-slime-malvado", "releaseType": "release" }
   }
 }

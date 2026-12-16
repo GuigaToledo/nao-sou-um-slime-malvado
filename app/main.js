@@ -5,10 +5,12 @@ const { app, BrowserWindow, Menu, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const JOGO = "https://guigatoledo.github.io/nao-sou-um-slime-malvado/";
 let win;
+// o nome do app mudou na tela, mas o progresso continua na mesma pasta de antes
+app.setPath("userData", require("path").join(app.getPath("appData"), "Slime Malvado"));
 
 function abrir() {
   Menu.setApplicationMenu(null); // sem menu: Ctrl+W, Ctrl+R e afins não fecham nem recarregam o jogo
-  win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, backgroundColor: "#06050c", title: "Não sou um Slime Malvado", show: false });
+  win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, backgroundColor: "#06050c", title: "Não Sou um Slime Malvado", show: false });
   win.show();
   const wc = win.webContents;
   wc.on("will-prevent-unload", e => e.preventDefault()); // o X fecha direto (o jogo salva ao fechar)

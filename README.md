@@ -10,6 +10,12 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.35.0
+
+- O **fazendeiro** fica e trabalha do lado de fora da cerca, e vai de fazenda em fazenda conforme elas são liberadas.
+- Depois da primeira colheita da quest, o fazendeiro faz tudo sozinho; o upgrade Fazendas agora só libera plantações.
+- O app de Windows agora se chama **Não Sou um Slime Malvado** (atalho e instalador). O progresso é mantido.
+
 ## Novidades da v3.34.0
 
 - Botão **Sair do jogo** na tela inicial.
