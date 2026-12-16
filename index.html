@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.36.0";
+const VERSION="v3.37.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -1728,7 +1728,7 @@ const SG_N={arc:"Lança",bolt:"Raio",web:"Teia",cloud:"Nuvem tóxica",fire:"Sopr
 const skName=k=>SG_N[k]||(SPELL[k]&&typeof SPELL[k].n==="string"?SPELL[k].n:(MT.find(m=>[].concat(m.k).includes(k))||{}).sk)||k;
 /* força de cada magia antiga: [multiplicador, pega vários] */
 const SK_PW={arc:[1,0],bolt:[1.1,0],fireball:[1.2,0],storm:[1.6,1],cloud:[1.4,1],fire:[1,1],frost:[.8,1],stomp:[1.2,1],charge:[1.5,1],gaze:[.5,1],tornado:[1.3,1],spin:[1.3,1],beat:[.9,1],holy:[.8,1],web:[.15,1],smite:[1.4,1],charm:[.1,1],fury:[1.8,0],roots:[.7,1],missiles:[.7,1],gust:[.8,1],bomb:[1.9,1],bees:[2.2,0],iceshield:[.4,1],boomerang:[1.2,1],gift:[1.6,1],confetti:[.9,1],vbite:[1,0],chain5:[1.1,1]};
-const skInfo=k=>{const s=SPELL[k];return s?{m:s.m*(s.n?Math.min(2,s.n*.45):1),area:s.sh!=="bolt"&&s.sh!=="shot",el:s.el<0?null:s.el}:{m:(SK_PW[k]||[1,0])[0],area:!!(SK_PW[k]||[1,0])[1],el:CAST_EL[k]}};
+const skInfo=k=>{const s=SPELL[k];return s?{m:s.m*(typeof s.n==="number"?Math.min(2,s.n*.45):1),area:s.sh!=="bolt"&&s.sh!=="shot",el:s.el<0?null:s.el}:{m:(SK_PW[k]||[1,0])[0],area:!!(SK_PW[k]||[1,0])[1],el:CAST_EL[k]}};
 const kdOf=k=>KD[k]||(SPELL[k]&&SPELL[k].kd)||[120,2];
 /* habilidades que só existem na forma base: garantem que a fusão sempre tenha alvo único, área, puxão e cura */
 const SG_OWN=[
@@ -1742,13 +1742,16 @@ const SG_OWN=[
 for(const[k,,n,s]of SG_OWN){SPELL[k]={...s};SG_N[k]=n;KD[k]=s.kd;KL.push(k)}
 /* Gel Restaurador: cura do slime base, para você, as invocações e os aliados */
 function sgGel(p){if(p.fcd.gel>0)return;p.fcd.gel=12;const f=.12+.02*sgEvo(p);for(const e of[p,p.su,p.su2,...PL.filter(q=>q!==p)])if(e&&e.dead<=0){const mx=e===p||PL.includes(e)?mhp(e):e.mhp;e.hp=Math.min(mx,e.hp+mx*f);rings.push({x:e.x,y:e.y+6,r0:4,r1:34,t:.45,m:.45,c:"#8fffe0"})}holyHeal(p.x,p.y);sfx("heal");sgUsed("Gel Restaurador")}
+/* a skin equipada soma as habilidades dela (com a força inteira); o teleporte fica no botão R, para não mover o slime sozinho */
+const SG_UTIL=new Set(["invis","haste","rally"]);
+const skinKs=p=>[].concat(cosOf(p).k||[]).filter(k=>KD[k]||SPELL[k]);
 /* habilidades desbloqueadas: as magias dos monstros devorados (o teleporte fica de fora, para não mover o slime) */
-function sgPool(p){const a=new Map();for(let i=1;i<NF;i++)if(p.own[i]&&MT[i].k)for(const k of[].concat(MT[i].k))if(k!=="blink"&&kdOf(k))a.set(k,i);return[...SG_OWN.filter(s=>p.lv>=s[1]).map(s=>({k:s[0],t:0})),...[...a].map(([k,t])=>({k,t}))]}
+function sgPool(p){const a=new Map();for(let i=1;i<NF;i++)if(p.own[i]&&MT[i].k)for(const k of[].concat(MT[i].k))if(k!=="blink"&&kdOf(k))a.set(k,i);const fm=cosOf(p),sk=skinKs(p).filter(k=>k!=="blink");for(const k of sk)a.delete(k);return[...sk.map(k=>({k,t:fm.kd||fm.t||0,skin:1})),...SG_OWN.filter(s=>p.lv>=s[1]).map(s=>({k:s[0],t:0})),...[...a].map(([k,t])=>({k,t}))]}
 const hasSkinK=(p,k)=>COS.some((c,i)=>i<NSKIN&&c.k&&[].concat(c.k).includes(k)&&cosOwned(p,i));
 const sgCap=p=>3+sgEvo(p);
 /* melhores magias agora: dano real = força x quantos inimigos acerta; imunes não contam; contra chefe vale o alvo único */
 function sgRank(p,all){const boss=mons.find(m=>MT[m.t].boss&&!m.gone&&Math.hypot(m.x-p.x,m.y-p.y)<260);
- return sgPool(p).map(s=>{const i=skInfo(s.k),R0=kdOf(s.k)[0],ok=mons.filter(m=>!m.gone&&Math.hypot(m.x-p.x,m.y-p.y)<R0&&(i.el===undefined||i.el===null||mElem(m)!==i.el));
+ return sgPool(p).filter(s=>!SG_UTIL.has(s.k)).map(s=>{const i=skInfo(s.k),R0=kdOf(s.k)[0],ok=mons.filter(m=>!m.gone&&Math.hypot(m.x-p.x,m.y-p.y)<R0&&(i.el===undefined||i.el===null||mElem(m)!==i.el));
   const tg=boss&&ok.includes(boss)?boss:ok.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
   return{...s,tg,score:tg?i.m*(boss?1:i.area?Math.min(6,ok.length):1):0}}).filter(s=>all||s.score>0).sort((a,b)=>b.score-a.score)}
 function sgHeal(p){const low=e=>e&&e.dead<=0&&e.hp<(e===p?mhp(p):e.mhp||e.hp)*.6;
@@ -1756,11 +1759,16 @@ function sgHeal(p){const low=e=>e&&e.dead<=0&&e.hp<(e===p?mhp(p):e.mhp||e.hp)*.6
  p.fcd=p.fcd||{};sgGel(p);if(p.hcd<=0){healSpell(p);sgUsed("Cura")}
  for(const k of["holy","garden"])if(hasSkinK(p,k)&&!(p.fcd[k]>0)){p.fcd[k]=kdOf(k)[1]*2;cast(p,k,dmg(p)*.6,null,p,false);sgUsed(k==="holy"?"Luz sagrada":"Jardim")}}
 function sgUsed(n){if(time-SG.useT>1.5)SG.use=[];if(!SG.use.includes(n))SG.use.push(n);SG.use=SG.use.slice(-7);SG.useT=time}
-function sgFusion(p,dt,ctl){p.fcd=p.fcd||{};const sp=(1+.25*bv(p,8))*potK(p);for(const k in p.fcd)p.fcd[k]-=dt*sp;p.fgap=(p.fgap||0)-dt;
- if(!ctl||p.dead>0)return;sgHeal(p);if(p.fgap>0||p.scd>0)return;
- const L=sgRank(p).filter(s=>!(p.fcd[s.k]>0)).slice(0,sgCap(p));if(!L.length)return;p.fgap=.8;const ft=p.ft;SG.use=[];
- for(const s of L){face(p,s.tg);const cr=R()<critC(p);p.ft=s.t;cast(p,s.k,dmg(p)*(cr?2:1)*.6,s.tg,p,cr);p.fcd[s.k]=kdOf(s.k)[1]*(1-.06*S(p,"atk4"));p.kk=KL.indexOf(s.k);p.kseq++;sgUsed(skName(s.k))}p.ft=ft}
-function sgToggle(p){SG.o.fus=SG.o.fus?0:1;sgSave();sfx("lvl");sgSay("fus",SG.o.fus?(p&&p.skin>=0?"Fusão ligada. Ela age na forma base de slime.":"Fusão total iniciada."):"Fusão encerrada.",1,true)}
+function sgFusion(p,dt,ctl,manual){p.fcd=p.fcd||{};const sp=(1+.25*bv(p,8))*potK(p);for(const k in p.fcd)p.fcd[k]-=dt*sp;p.fgap=(p.fgap||0)-dt;
+ if(!ctl||p.dead>0)return;sgHeal(p);
+ /* R continua usando o poder da skin na hora, inclusive o teleporte */
+ if(manual&&p.scd<=0){const fm=cosOf(p),ks=skinKs(p);if(ks.length){const k=ks[p.ki++%ks.length],ft=p.ft;p.ft=fm.kd||fm.t||0;cast(p,k,dmg(p)*(SKPW[p.skin]||1),nearMon(p,kdOf(k)[0]),p,false);p.ft=ft;p.scd=p.scdM=kdOf(k)[1];p.kk=KL.indexOf(k);p.kseq++;sgUsed(skName(k))}}
+ /* invisibilidade, pressa e brado não contam no limite de ataques */
+ for(const k of skinKs(p))if(SG_UTIL.has(k)&&!(p.fcd[k]>0)&&nearMon(p,200)){cast(p,k,dmg(p),nearMon(p,200),p,false);p.fcd[k]=Math.max(8,kdOf(k)[1]*2);sgUsed(skName(k))}if(p.fgap>0||p.scd>0)return;
+ /* o poder da skin entra sempre, por fora do limite */
+ const RD=sgRank(p).filter(s=>!(p.fcd[s.k]>0)),L=[...RD.filter(s=>s.skin),...RD.filter(s=>!s.skin).slice(0,sgCap(p))];if(!L.length)return;p.fgap=.8;const ft=p.ft;
+ for(const s of L){face(p,s.tg);const cr=R()<critC(p);p.ft=s.t;cast(p,s.k,dmg(p)*(cr?2:1)*(s.skin?SKPW[p.skin]||1:.6),s.tg,p,cr);p.fcd[s.k]=kdOf(s.k)[1]*(1-.06*S(p,"atk4"));p.kk=KL.indexOf(s.k);p.kseq++;sgUsed(skName(s.k))}p.ft=ft}
+function sgToggle(p){SG.o.fus=SG.o.fus?0:1;sgSave();sfx("lvl");sgSay("fus",SG.o.fus?"Fusão total iniciada.":"Fusão encerrada.",1,true)}
 /* ---------- avisos, análise, guia e respostas ---------- */
 function sgSay(key,txtv,imp=0,force){if(!force){if(SG.o.av===0||(SG.o.av===1&&!imp))return;if(key===SG.lastKey||time-(SG.last[key]||-99)<30)return}SG.lastKey=key;SG.last[key]=time;SG.warn={t:txtv,t0:time};SG.msg=txtv;SG.msgT=time}
 const sgTarget=p=>mons.filter(m=>!m.gone&&Math.hypot(m.x-p.x,m.y-p.y)<420).sort((a,b)=>(MT[b.t].boss?1:0)-(MT[a.t].boss?1:0)||Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
@@ -2038,7 +2046,7 @@ function updPlayer(p,dt,inp,ctl){healHook(p);p.hit-=dt;p.eatT-=dt;p.cast-=dt;
  /* golpe de perto automático; segurar o botão de agir também golpeia (quebra paredes) */
  const n1=nearMon(p,44),man=ctl&&inp.atk;if(p.cd<=0&&(man||n1)){if(n1&&!man)face(p,n1);attack(p)}
  /* magia automática: a da forma atual; como slime, uma sorteada entre todas as aprendidas */
- if(!fm.k&&SG.o.fus)sgFusion(p,dt,ctl);else if(p.scd<=0){let k=null,ft=p.ft;if(fm.k)k=Array.isArray(fm.k)?fm.k[p.ki%fm.k.length]:fm.k;
+ if(SG.o.fus)sgFusion(p,dt,ctl,inp.skill);else if(p.scd<=0){let k=null,ft=p.ft;if(fm.k)k=Array.isArray(fm.k)?fm.k[p.ki%fm.k.length]:fm.k;
   /* v3.18: slime sem skin solta uma magia diferente a cada segundo (sem repetir a anterior) */
   else{if(!p.rk){const pool=[];for(let i=1;i<NF;i++)if(p.own[i]&&MT[i].k)for(const q of(Array.isArray(MT[i].k)?MT[i].k:[MT[i].k]))pool.push([q,i]);const pl=pool.filter(q=>q[0]!==p.lastRK);if(pool.length)p.rk=pk(pl.length?pl:pool)}if(p.rk){k=p.rk[0];ft=p.rk[1]}}
   /* a luz que cura sai sozinha assim que a recarga termina, com ou sem inimigos */
@@ -3332,7 +3340,7 @@ function wheels(p,cx,cy,sc){curSkin=p.skin;const pad=p.src.pad>=0,cl=cosList(p),
   /* recarga da magia: barra logo abaixo do quadro do visual e o tempo embaixo do nome */
   const has=f.k||p.own.some((v,i)=>i&&v&&MT[i].k);if(!has){txt("sem poder ainda",x,y+6*sc,"#d0b8ff",T13,"center");return}
   const fr=p.scd>0?clamp(1-p.scd/(p.scdM||1),0,1):1;bar(x-15*sc,y-28*sc,30*sc,3,fr,p.scd>0?"#7a6ae0":"#ffd84a",p.scd>0?"#b8a8ff":"#fff4b0");
-  if(p.scd>0)txt("magia em "+p.scd.toFixed(1)+"s",x,y+6*sc,"#d8c8a0",T13,"center");else txt((f.k?f.sk+" pronta":SG.o.fus?"fusão total":"magia aleatória pronta"),x,y+6*sc,"#ffe14a",T13,"center")},null,cel?d=>cycleCos(p,d):null,1);
+  if(p.scd>0)txt("magia em "+p.scd.toFixed(1)+"s",x,y+6*sc,"#d8c8a0",T13,"center");else txt((SG.o.fus?"fusão total":f.k?f.sk+" pronta":"magia aleatória pronta"),x,y+6*sc,"#ffe14a",T13,"center")},null,cel?d=>cycleCos(p,d):null,1);
  const sw2=(K,E,lab,key,anim,slot)=>{const l=sl.filter(t=>t<0||t!==(slot===2?p.sum:p.sum2));wheel(cx+(slot===2?D:0),cy,sc,l,Math.max(0,l.indexOf(p[K])),anim,lab,cel?null:"",cel?null:key,p.col,(x,y)=>{const s=p[E];if(!s||p[K]<1)return;
   if(s.dead>0)txt("volta em "+Math.ceil(s.dead)+"s",x,y+6*sc,"#ff9a9a",T13,"center");else{bar(x-26*sc,y,52*sc,3,s.hp/s.mhp,"#b48aff","#e0d0ff");const t=s.t,lv=p.slv[t];if(sc>.7)bar(x-26*sc,y+5,52*sc,2,lv>=p.lv?1:p.sxp[t]/needLv(lv),"#e8c25a","#fff4b0")}},
   t=>t<0?"":p.slv[t],cel?d=>cycleSum(p,slot,d):null)};
@@ -3709,7 +3717,7 @@ function draw(){HIT=hitArr();X.setTransform(Q,0,0,Q,0,0);X.imageSmoothingEnabled
  for(const p of plants){if(Math.abs(p.x-camx-VW/2)>VW||Math.abs(p.y-camy-VH/2)>VH)continue;const sw=Math.sin(time*2+p.x)*.06;spr(HERB,p.x,p.y+8,0,1+sw,1);if(ZONES[zoneOfPx(p.x,p.y)].out)LT.push([p.x,p.y,50,.35]);GL.push([p.x,p.y,18,"120,255,120",.18+.08*Math.sin(time*3+p.x)])}
  const vis=o=>Math.abs(o.x-camx-VW/2)<VW/2+100&&Math.abs(o.y-camy-VH/2)<VH/2+120,ents=[];
  for(const m of mons)if(vis(m))ents.push([m.y,0,m]);
- for(const p of PL){ents.push([p.y,1,{x:p.x,y:p.y,f:0,fl:p.fl,c:p.col,mv:p.mv,eat:p.eatT,hit:p.hit,inv:p.inv,cast:p.cast,af:p.af,fx:p.fx,fy:p.fy,vw:viewOf(p.fx,p.fy),ivs:p.invis>0,hs:p.haste>0,shd:p.shield>0,rt:p.root>0,dead:p.dead>0,tool:p.tool,roll:p.dsh,sg:SG.o.fus&&p.skin<0&&time-SG.useT<2.5,tag:p.nm||"J"+(p.slot+1),h:p.hp,mh:mhp(p),skin:p.skin,djB:p.djB}]);if(p.su&&p.su.dead<=0)ents.push([p.su.y,2,p.su,p.col]);if(p.su2&&p.su2.dead<=0)ents.push([p.su2.y,2,p.su2,p.col])}
+ for(const p of PL){ents.push([p.y,1,{x:p.x,y:p.y,f:0,fl:p.fl,c:p.col,mv:p.mv,eat:p.eatT,hit:p.hit,inv:p.inv,cast:p.cast,af:p.af,fx:p.fx,fy:p.fy,vw:viewOf(p.fx,p.fy),ivs:p.invis>0,hs:p.haste>0,shd:p.shield>0,rt:p.root>0,dead:p.dead>0,tool:p.tool,roll:p.dsh,sg:SG.o.fus&&time-SG.useT<2.5,tag:p.nm||"J"+(p.slot+1),h:p.hp,mh:mhp(p),skin:p.skin,djB:p.djB}]);if(p.su&&p.su.dead<=0)ents.push([p.su.y,2,p.su,p.col]);if(p.su2&&p.su2.dead<=0)ents.push([p.su2.y,2,p.su2,p.col])}
  for(const r of NET.remote){ents.push([r.y,1,{x:r.x,y:r.y,f:r.f,fl:r.fl,c:r.c,mv:r.mv,djB:r.djB,tool:r.tool,roll:r.roll,eat:0,hit:0,inv:0,cast:r.cast||0,af:r.af||0,fx:r.fl?-1:1,fy:0,vw:r.vw||0,ivs:r.invis,dead:r.dead,tag:r.n||PNAME[r.c],h:r.h,mh:r.mh,skin:r.w}]);if(r.s)ents.push([r.s.y,2,r.s,r.c]);if(r.s2)ents.push([r.s2.y,2,r.s2,r.c])}
  for(const v of villagers)if(vis(v))ents.push([v.y,3,v]);for(const v of FARMERS)if(vis(v))ents.push([v.y,3,v]);if(vis(elder))ents.push([elder.y,4,elder]);
  ents.sort((a,b)=>a[0]-b[0]);

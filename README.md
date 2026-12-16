@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.37.0
+
+- A **fusão total** agora funciona com qualquer visual e soma as habilidades dele. O botão **R** continua usando o poder do visual na hora.
+- Corrigido: várias magias especiais não entravam na fusão.
+
 ## Novidades da v3.36.0
 
 - **Poção verde:** na cozinha, 3 Ervas Curativas viram 1 poção. Com ela na mochila, o slime bebe sozinho e, por 1 minuto, regenera a vida e recarrega magias e cura duas vezes mais rápido.
