@@ -10,6 +10,11 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.43.0
+
+- **Sem limite de nível** para o personagem.
+- Se o jogo travar o desenho, o erro aparece na tela em vez de ficar tudo preto.
+
 ## Novidades da v3.42.0
 
 - Corrigido: dragões sem cabeça, morcego e gárgula sem asas, e chifres, coroas e presas de algumas skins.

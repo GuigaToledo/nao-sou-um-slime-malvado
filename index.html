@@ -25,7 +25,7 @@ canvas{image-rendering:auto;touch-action:none;-webkit-user-select:none;user-sele
 <canvas id="c" width="640" height="480" tabindex="0" aria-label="Não sou um Slime Malvado"></canvas>
 <script>
 "use strict";
-const VERSION="v3.42.0";
+const VERSION="v3.43.0";
 /* v3.5: funciona sem internet depois da primeira visita (o navegador guarda o jogo) */
 if("serviceWorker"in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 const LSG=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -118,7 +118,7 @@ const TRK=(()=>{const A=["atk1","atk3","atk2","atk1","atk4","atk5","atk1","atk6"
 const TRMAX=25,TRN=["Ataque","Defesa","Invocação","Cura"],TRC=["#ff8a6a","#6ac8ff","#c89aff","#7aff9a"];
 function ctApply(p){if(!p.ct)p.ct=[0,0,0,0];p.sk=Array(NSK).fill(0);for(let c=0;c<4;c++)for(let i=0;i<p.ct[c];i++)p.sk[SKI[TRK[c][i]]]++}
 /* níveis: máximo 100; cada tipo de monstro tem um nível natural (o da sua casa) */
-const MAXLV=100;
+const MAXLV=Infinity;/* sem limite de nível do jogador */
 const NLV=[1,1,14,7,4,10,42,58,66,28,50,46,34,12,20,24,38,55,30,62,78,90,84,72,100,55,50,65,60,70,60,62,58,64,75];
 const LOLD=t=>2+NLV[t]*.3;
 const fL=l=>4+1.6*l,gL=l=>30+8*l;
@@ -4222,12 +4222,14 @@ C.addEventListener("pointermove",e=>{if(TP.get(e.pointerId)==="joy"){const[x,y]=
 const tEnd=e=>{const k=TP.get(e.pointerId);if(!k)return;TP.delete(e.pointerId);if(k==="joy"){TOUCH.mx=0;TOUCH.my=0}else{if(k==="act")TOUCH.atk=0;if(k==="dash")TOUCH.run=0}};
 C.addEventListener("pointerup",tEnd);C.addEventListener("pointercancel",tEnd);
 /* gráficos automáticos: se o PC não aguentar 45 quadros por segundo, cai para a qualidade baixa */
+/* se algo travar o desenho, o erro aparece na tela em vez de ficar tudo preto */
+function errShow(s){try{X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.globalCompositeOperation="source-over";X.fillStyle="rgba(0,0,0,.9)";X.fillRect(0,0,C.width,Math.min(C.height,120));X.fillStyle="#ff9a9a";X.font="16px monospace";X.fillText("Erro no jogo (tire uma foto desta tela e mande): "+VERSION,10,22);X.fillStyle="#ffffff";s.split("\n").slice(0,4).forEach((l,i)=>X.fillText(l.slice(0,120),10,48+i*20))}catch(e){}}
 let last=performance.now(),ERR="",fpsAcc=0,fpsN=0,fpsLow=0;
 function loop(n){const raw=(n-last)/1000,dt=Math.min(.05,Math.max(0,raw));last=n;
  /* v3.7: se o jogo estiver lento, primeiro desliga efeitos, depois baixa a resolução aos poucos (até 60%) */
  if(GQ!=="ultra"&&GQ!=="alto"&&state==="play"&&Q>.6){fpsAcc+=raw;fpsN++;if(fpsN>=40){if(fpsAcc/fpsN>1/42)fpsLow++;else fpsLow=0;fpsAcc=0;fpsN=0;
   if(fpsLow>=2){fpsLow=0;if(!LOWFX){LOWFX=true;say("Efeitos visuais reduzidos para o jogo rodar liso.")}else{const nq=Math.max(.6,Math.round((Q>1?Q-.5:Q-.2)*10)/10);autoCap=nq;setQ(nq);if(nq<1)say("Resolução reduzida para o jogo rodar liso.")}}}}
- try{update(dt);draw()}catch(e){ERR=String(e&&e.stack||e);window.__err=ERR;console.error(e)}
+ try{update(dt);draw()}catch(e){ERR=String(e&&e.stack||e);window.__err=ERR;console.error(e);errShow(ERR)}
  for(const k of["act","dash","heal","tree","pause","bag"])TOUCH[k]=0;for(const k in KP)delete KP[k];requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
