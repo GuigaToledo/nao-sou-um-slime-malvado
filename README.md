@@ -10,6 +10,18 @@ Funciona no computador e no celular. Na tela inicial, escolha **Jogar no: Comput
 
 Na tela inicial, o botão **Baixar para Windows** baixa o instalador (também [neste link](https://github.com/GuigaToledo/nao-sou-um-slime-malvado/releases/latest/download/Slime-Instalador.exe)). O app abre sempre a versão mais nova do jogo e se atualiza sozinho. F11 alterna a tela cheia. O progresso do app é separado do progresso do navegador.
 
+## Novidades da v3.42.0
+
+- Corrigido: dragões sem cabeça, morcego e gárgula sem asas, e chifres, coroas e presas de algumas skins.
+- De lado, os olhos, presas, óculos e máscaras das skins agora acompanham o rosto do slime.
+- Corrigido também: pinheiros, baús e cristais que apareciam pela metade ou como tracinhos.
+- **Chefes inimigos** usam todas as magias em qualquer nível.
+- A **seta da missão** aponta o chefe da região, ou o lugar onde ele vai renascer.
+- **Chefes invocados:** ganham as magias do chefe aos poucos e, no nível dele, têm todas, incluindo o golpe especial.
+- **Online:** o segundo jogador agora vê o nível de Fazendas, pode ativar o fazendeiro pela quest e vê o mesmo fazendeiro que o dono da sala.
+- **Cozinha:** usa o que está na mochila e no Baú, sem precisar tirar nada.
+- **Janela do Baú:** botão embaixo da mochila (ou **U**) mostra o que está guardado.
+
 ## Novidades da v3.41.0
 
 - **Cozinheiro** (Fazendas nível 2): mora na sua casa e transforma o que está no Baú em sucos e pratos, em quantidades parecidas. A comida vai para a sua mochila.
